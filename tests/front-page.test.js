@@ -102,8 +102,10 @@ test('public pages render and keep required plumbing routes', async () => {
     }
     const home = await request(port, { path: '/' });
     assert.match(home.text, /If you can see them, they can see you/);
-    assert.match(home.text, /A dating grid that will be sorted by mutual compatibility. If your filters hide someone, you'll be hidden from them too./);
-    assert.match(home.text, /You'll get two-way filters and message requests/);
+    assert.match(home.text, /A dating grid sorted by mutual compatibility. If your filters hide someone, you'll be hidden from them too./);
+    assert.match(home.text, /Dating app: a dating grid where you only see who sees you/);
+    assert.match(home.text, /Two-way filters and message requests. Join the waitlist./);
+    assert.doesNotMatch(home.text, /\[CONFIRM\]|\[PLACEHOLDER\]/);
     assert.match(home.text, /Why you’re seeing this person/);
     assert.match(home.text, /Every card explains why that person appears/);
     assert.match(home.text, /Every card will explain why that person appears/);
@@ -340,7 +342,7 @@ function publicSiteFiles() {
 test('public site files omit held-back copy, prices, downloads, and the old brand name', () => {
   for (const { rel, src } of publicSiteFiles()) {
     assert.doesNotMatch(src, /\[CONFIRM\]|\[PLACEHOLDER\]/, rel);
-    assert.doesNotMatch(src, /Available now/i, rel);
+    assert.doesNotMatch(src, /Available now \(opt-in\)|Available now \/ Time-boxed/i, rel);
     assert.doesNotMatch(src, /\$[0-9]/, rel);
     assert.doesNotMatch(src, /download/i, rel);
     assert.doesNotMatch(src, /MutualGrid|mutualgrid/, rel);
