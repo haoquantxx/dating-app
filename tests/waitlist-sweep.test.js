@@ -366,7 +366,7 @@ test('D: token_hash confirm and recovery reset work with mocked Supabase', async
       path: '/auth/confirm?token_hash=hash-signup&type=signup',
     });
     assert.equal(signupConfirm.status, 302);
-    assert.match(signupConfirm.headers.location, /\/waitlist\/confirmed/);
+    assert.equal(signupConfirm.headers.location, '/account');
     assert.equal(state.verify.token_hash, 'hash-signup');
     assert.equal(state.verify.type, 'signup');
     const signupCookie = cookieHeader(signupConfirm.headers['set-cookie']);
@@ -376,7 +376,7 @@ test('D: token_hash confirm and recovery reset work with mocked Supabase', async
       path: '/auth/confirm?token_hash=hash-email&type=email_change',
     });
     assert.equal(emailChange.status, 302);
-    assert.match(emailChange.headers.location, /\/waitlist\/confirmed/);
+    assert.equal(emailChange.headers.location, '/account');
 
     const recovery = await request(port, {
       path: '/auth/confirm?token_hash=hash-recovery&type=recovery',
@@ -640,6 +640,49 @@ test('GET /auth/confirm shows an honest error unless verify succeeds', async () 
 
     const ok = await request(port, { path: '/auth/confirm?token_hash=hash-signup&type=signup' });
     assert.equal(ok.status, 302);
-    assert.match(ok.headers.location, /\/waitlist\/confirmed/);
+    assert.equal(ok.headers.location, '/account');
+  });
+});
+
+test('auth confirm joins the waitlist only when intent=waitlist is carried through', async () => {
+  const calls = [];
+  await withServers({
+    mockHandler(req, res, body) {
+      calls.push({ url: req.url, method: req.method });
+      if (!defaultAuthMock(req, res, body)) {
+        res.statusCode = 404;
+        res.end(JSON.stringify({ error: 'missing' }));
+      }
+    },
+  }, async ({ port }) => {
+    const plain = await request(port, {
+      path: '/auth/confirm?token_hash=hash-signup&type=signup',
+    });
+    assert.equal(plain.status, 302);
+    assert.equal(plain.headers.location, '/account');
+    const plainCookie = cookieHeader(plain.headers['set-cookie']);
+    const plainStatus = await request(port, { path: '/waitlist/status', cookie: plainCookie });
+    assert.equal(plainStatus.status, 200);
+    assert.equal(plainStatus.json().onList, false);
+    assert.equal(calls.filter((c) => c.url === '/rest/v1/rpc/join_waitlist').length, 0);
+
+    const waitlistConfirm = await request(port, {
+      path: '/auth/confirm?token_hash=hash-signup&type=signup&intent=waitlist',
+    });
+    assert.equal(waitlistConfirm.status, 302);
+    assert.match(waitlistConfirm.headers.location, /\/waitlist\/confirmed/);
+    const waitlistCookie = cookieHeader(waitlistConfirm.headers['set-cookie']);
+    const waitlistStatus = await request(port, { path: '/waitlist/status', cookie: waitlistCookie });
+    assert.equal(waitlistStatus.status, 200);
+    assert.equal(waitlistStatus.json().onList, true);
+    assert.equal(calls.filter((c) => c.url === '/rest/v1/rpc/join_waitlist').length, 1);
+
+    const signup = await postJson(port, '/signup', {
+      body: { email: 'new@example.com', password: 'GoodPass12', ageConfirmed: true, intent: 'waitlist' },
+    });
+    assert.equal(signup.status, 201);
+    const signupCall = calls.find((c) => String(c.url).startsWith('/auth/v1/signup') && String(c.url).includes('redirect_to'));
+    assert.ok(signupCall, 'signup should carry a confirm redirect');
+    assert.match(decodeURIComponent(signupCall.url), /\/auth\/confirm\?intent=waitlist/);
   });
 });

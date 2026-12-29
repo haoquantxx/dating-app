@@ -165,11 +165,15 @@ async function handleConfirm(req, res, url) {
   }
   const cookies = sessionCookies(tokens);
   if (type === 'recovery') return redirect(res, '/reset-password', cookies);
-  const user = await adapter.getUser(tokens.accessToken);
-  if (user) {
-    await joinSignedInUser({ user, accessToken: tokens.accessToken, ip: clientIp(req) });
+  const waitlistIntent = String(url.searchParams.get('intent') || '') === 'waitlist';
+  if (waitlistIntent) {
+    const user = await adapter.getUser(tokens.accessToken);
+    if (user) {
+      await joinSignedInUser({ user, accessToken: tokens.accessToken, ip: clientIp(req) });
+    }
+    return redirect(res, '/waitlist/confirmed?product=dating-app&intent=waitlist', cookies);
   }
-  return redirect(res, '/waitlist/confirmed?product=dating-app', cookies);
+  return redirect(res, '/account', cookies);
 }
 
 async function handleSignup(req, res) {
@@ -180,7 +184,8 @@ async function handleSignup(req, res) {
   if (body.ageConfirmed !== true) return send(res, 400, { error: 'Confirm that you are 18 or older.' });
   if (!validEmail(body.email)) return send(res, 400, { error: 'Enter a valid email address.' });
   if (!validPassword(body.password)) return send(res, 400, { error: 'Password must be at least 10 characters and include a letter and a number.' });
-  const result = await adapter.signUp({ email: String(body.email).trim(), password: body.password });
+  const intent = String(body.intent || '') === 'waitlist' ? 'waitlist' : '';
+  const result = await adapter.signUp({ email: String(body.email).trim(), password: body.password, intent });
   if (!result.ok) {
     const exists = result.status === 422 || /already|registered|exists/i.test(JSON.stringify(result.data || {}));
     return send(res, exists ? 409 : result.status || 400, {
@@ -193,7 +198,7 @@ async function handleSignup(req, res) {
   }
   const cookies = sessionCookies(tokens);
   const payload = { ok: true, signedIn: true, email: tokens.email || body.email, joined: false, already: false };
-  if (String(body.intent || '') === 'waitlist') {
+  if (intent === 'waitlist') {
     const user = await adapter.getUser(tokens.accessToken);
     const joined = await joinSignedInUser({
       user: user || { id: result.data?.user?.id, email: tokens.email || body.email },

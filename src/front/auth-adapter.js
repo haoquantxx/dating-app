@@ -11,9 +11,12 @@ function createAuthAdapter({
     return Boolean(baseUrl && anonKey);
   }
 
-  function confirmRedirect() {
+  function confirmRedirect(intent) {
     const base = String(process.env.APP_BASE_URL || '').replace(/\/+$/, '');
-    return base ? `${base}/auth/confirm` : '';
+    if (!base) return '';
+    const url = new URL(`${base}/auth/confirm`);
+    if (intent === 'waitlist') url.searchParams.set('intent', 'waitlist');
+    return url.toString();
   }
 
   async function authRequest(endpoint, { method = 'POST', body = null, accessToken = '' } = {}) {
@@ -41,8 +44,8 @@ function createAuthAdapter({
     }
   }
 
-  async function signUp({ email, password }) {
-    const redirectTo = confirmRedirect();
+  async function signUp({ email, password, intent = '' }) {
+    const redirectTo = confirmRedirect(intent);
     const endpoint = redirectTo ? `signup?redirect_to=${encodeURIComponent(redirectTo)}` : 'signup';
     return authRequest(endpoint, { body: { email, password } });
   }
