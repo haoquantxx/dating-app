@@ -145,10 +145,16 @@ async function handle(req, res, url) {
   }
 
   if (route === 'GET /api/billing/status') {
+    if (String(process.env.BILLING_ENABLED || '0') !== '1') {
+      return sendJson(res, 404, { error: 'Billing is not enabled.' });
+    }
     return sendJson(res, 200, await billing.getBillingStatus(null));
   }
 
   if (route === 'POST /api/billing/checkout') {
+    if (String(process.env.BILLING_ENABLED || '0') !== '1') {
+      return sendJson(res, 404, { error: 'Billing is not enabled.' });
+    }
     const body = await readJson(req);
     const origin = process.env.APP_BASE_URL || `http://${req.headers.host || '127.0.0.1:8791'}`;
     const result = await billing.startCheckout(null, { priceId: body.priceId, origin });

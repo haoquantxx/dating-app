@@ -1,0 +1,100 @@
+{
+  "productName": "dating app",
+  "productSlug": "dating-app",
+  "metaTitle": "Dating app: a dating grid where you only see who sees you",
+  "metaDescription": "A dating grid in development, sorted by mutual compatibility, not who's online. Two-way filters, free likes and message requests. Join the waitlist.",
+  "heroTitle": "If you can see them, they can see you.",
+  "heroSub": "The dating app is a dating grid in development, sorted by mutual compatibility. If your filters exclude someone, you disappear from their grid too. Likes are free, and a first message is a request the other person can accept or decline. Join the waitlist to hear when it opens.",
+  "ctaPrimary": "Join the waitlist",
+  "ctaSecondary": "How it will work",
+  "waitlistLine": "Creating a free account adds you to the dating app waitlist.",
+  "signInLink": "Already have an account? Sign in",
+  "signIn": "Sign in",
+  "createAccount": "Create a free account",
+  "howEyebrow": "How it will work",
+  "howTitle": "How it will work",
+  "steps": [
+    {
+      "title": "Set your preferences",
+      "body": "Create your profile and choose who you want to see by age, distance, body type and what you're looking for."
+    },
+    {
+      "title": "Browse a grid sorted by fit",
+      "body": "The grid is sorted by mutual compatibility and recent activity, never by who's online. Each card tells you why you're seeing that person."
+    },
+    {
+      "title": "Connect by request",
+      "body": "Send a like, or a message request the other person accepts or declines. Only people who pass your filters, and whose filters you pass, can reach you."
+    }
+  ],
+  "trustTitle": "What's built, and why it matters",
+  "trustLead": "Built so far as a demo, not open to the public yet.",
+  "trust": [
+    {
+      "title": "Two-way visibility",
+      "body": "If your filters exclude someone, they can't see you either. Blocking works both ways and is permanent."
+    },
+    {
+      "title": "No pressure to be online",
+      "body": "The grid isn't sorted by who's online. \"Available now\" is an opt-in filter, off by default, that you turn on for 30 minutes, 1 hour or 2 hours, and it expires on its own."
+    },
+    {
+      "title": "Likes are free, and you see why",
+      "body": "Seeing who liked you is never behind a paywall, and every card explains why that person appears."
+    },
+    {
+      "title": "Why this matters",
+      "body": "In a 2023 Pew survey of US adults, 56% of women under 50 who have used dating apps said they were sent unwanted explicit messages or images, and 43% said someone kept contacting them after they said no."
+    }
+  ],
+  "faqTitle": "Frequently asked questions",
+  "faqs": [
+    {
+      "q": "Can I use the dating app now?",
+      "a": "Not yet. Join the waitlist, and we'll email you when it opens."
+    },
+    {
+      "q": "How will the grid be sorted?",
+      "a": "By mutual compatibility and recent activity, never by who's online right now. Compatibility includes what you're both looking for and music taste, plus photo vibe if you both opt in."
+    },
+    {
+      "q": "Who will be able to see my profile?",
+      "a": "Only people who pass your filters and whose filters you pass. If your filters exclude someone, you disappear from their grid too. Quiet Mode hides you from everyone while you browse."
+    },
+    {
+      "q": "Will anyone be able to message me?",
+      "a": "A first message is a message request that you accept or decline. People outside your mutual filters can't open a chat with you."
+    },
+    {
+      "q": "What is \"Available now\"?",
+      "a": "An optional filter for when you want to meet people who are free right now. It's off by default. You turn it on for 30 minutes, 1 hour or 2 hours, and it switches off by itself."
+    }
+  ],
+  "comingSoonTitle": "On the way for dating app",
+  "comingSoon": [
+    {
+      "title": "The dating app opening to members",
+      "body": "with real accounts and a real member pool. The current build runs as a one-user demo."
+    },
+    {
+      "title": "Music-taste matching that uses the music migrate engine",
+      "body": "Today's taste match is a simpler, separate version."
+    },
+    {
+      "title": "Safety and moderation",
+      "body": "a human review flow for reports."
+    },
+    {
+      "title": "Age verification beyond a self-entered age",
+      "body": ""
+    }
+  ],
+  "ctaBandTitle": "Join the dating app waitlist",
+  "finePrint": "18+ only.",
+  "postSignup": "You're on the list. We'll email you when the dating app opens.",
+  "alreadyOnList": "You're already on the list.",
+  "alreadyOnListBody": "We already have your account on the waitlist, and we'll email you when the dating app opens.",
+  "authClosed": "Sign-in isn't open yet.",
+  "genericSignInError": "Email or password didn't match. Check both and try again, or reset your password.",
+  "ageConfirm": "I confirm I am 18 or older."
+}

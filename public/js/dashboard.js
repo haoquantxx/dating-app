@@ -571,6 +571,18 @@
   // Standard Portfolio Controls: Billing, Bug Modal, Floating AI Support Chat
   const planPill = document.getElementById('plan-status-pill');
   const upgradeBtn = document.getElementById('upgrade-pro-btn');
+  fetch('/api/public-config')
+    .then((r) => (r.ok ? r.json() : { billingEnabled: false }))
+    .then((cfg) => {
+      if (!cfg.billingEnabled) {
+        if (planPill) planPill.hidden = true;
+        if (upgradeBtn) upgradeBtn.hidden = true;
+        return;
+      }
+      if (planPill) planPill.hidden = false;
+      if (upgradeBtn) upgradeBtn.hidden = false;
+    })
+    .catch(() => {});
   if (planPill) {
     fetch('/api/billing/status')
       .then((r) => (r.ok ? r.json() : null))

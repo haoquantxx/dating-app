@@ -1,0 +1,84 @@
+'use strict';
+
+function createAuthAdapter({
+  url = process.env.SUPABASE_URL || '',
+  anonKey = process.env.SUPABASE_ANON_KEY || '',
+  fetchImpl = (...args) => fetch(...args),
+} = {}) {
+  const baseUrl = String(url).replace(/\/+$/, '');
+
+  function configured() {
+    return Boolean(baseUrl && anonKey);
+  }
+
+  async function authRequest(endpoint, { method = 'POST', body = null, accessToken = '' } = {}) {
+    if (!configured()) {
+      return { ok: false, configured: false, status: 503, data: { error: 'not_configured' } };
+    }
+    const headers = { apikey: anonKey, 'Content-Type': 'application/json' };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetchImpl(`${baseUrl}/auth/v1/${endpoint}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = { error: text };
+    }
+    return { ok: res.ok, configured: true, status: res.status, data };
+  }
+
+  async function signUp({ email, password }) {
+    return authRequest('signup', { body: { email, password } });
+  }
+
+  async function signIn({ email, password }) {
+    return authRequest('token?grant_type=password', { body: { email, password } });
+  }
+
+  async function signOut(accessToken) {
+    if (!accessToken) return { ok: true, configured: configured(), status: 204, data: null };
+    return authRequest('logout', { accessToken });
+  }
+
+  async function getUser(accessToken) {
+    if (!accessToken) return null;
+    const res = await authRequest('user', { method: 'GET', accessToken });
+    if (!res.ok || !res.data?.email) return null;
+    return { email: res.data.email, id: res.data.id || null };
+  }
+
+  async function refresh(refreshToken) {
+    return authRequest('token?grant_type=refresh_token', { body: { refresh_token: refreshToken } });
+  }
+
+  async function recover(email) {
+    return authRequest('recover', { body: { email } });
+  }
+
+  async function updatePassword(accessToken, password) {
+    return authRequest('user', { method: 'PUT', accessToken, body: { password } });
+  }
+
+  function onAuthChange() {
+    return function unsubscribe() {};
+  }
+
+  return {
+    configured,
+    signUp,
+    signIn,
+    signOut,
+    getUser,
+    refresh,
+    recover,
+    updatePassword,
+    onAuthChange,
+  };
+}
+
+module.exports = { createAuthAdapter };
