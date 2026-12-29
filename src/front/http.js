@@ -2,14 +2,15 @@
 
 const { readJson, sendJson } = require('../lib/http');
 const { createAuthAdapter } = require('./auth-adapter');
-const { createWaitlistClient, rateLimit, PRODUCT } = require('./waitlist');
+const { createWaitlistClient, rateLimit, PRODUCT, rememberJoin, alreadyJoined } = require('./waitlist');
 const { deleteAccount } = require('./account');
 const {
   readSession,
   sessionCookies,
   clearSessionCookies,
-  waitlistCookie,
+  clearWaitlistCookie,
 } = require('./session');
+const { issueCsrfToken, rejectCsrf } = require('./csrf');
 
 function billingEnabled() {
   return String(process.env.BILLING_ENABLED || '0') === '1';
@@ -47,10 +48,10 @@ function tokensFromAuth(data) {
 async function currentUser(req) {
   const adapter = auth();
   const session = readSession(req);
-  if (!adapter.configured() || !session.accessToken) return { user: null, session, cookies: [] };
+  if (!adapter.configured() || !session.accessToken) return { user: null, session, cookies: [clearWaitlistCookie()] };
   let user = await adapter.getUser(session.accessToken);
-  if (user) return { user, session, cookies: [] };
-  if (!session.refreshToken) return { user: null, session, cookies: [] };
+  if (user) return { user, session, cookies: [clearWaitlistCookie()] };
+  if (!session.refreshToken) return { user: null, session, cookies: [clearWaitlistCookie()] };
   const refreshed = await adapter.refresh(session.refreshToken);
   const tokens = tokensFromAuth(refreshed.data);
   if (!refreshed.ok || !tokens.accessToken) return { user: null, session, cookies: clearSessionCookies() };
@@ -58,7 +59,7 @@ async function currentUser(req) {
   return {
     user,
     session: { ...session, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken || session.refreshToken },
-    cookies: user ? sessionCookies({ ...tokens, waitlistJoined: session.waitlistJoined }) : clearSessionCookies(),
+    cookies: user ? sessionCookies(tokens) : clearSessionCookies(),
   };
 }
 
@@ -66,6 +67,29 @@ function send(res, status, body, cookies = []) {
   const headers = {};
   if (cookies.length) headers['set-cookie'] = cookies;
   return sendJson(res, status, body, headers);
+}
+
+function withCsrf(req, cookies = []) {
+  const issued = issueCsrfToken(req);
+  return {
+    token: issued.token,
+    cookies: issued.cookie ? [...cookies, issued.cookie] : cookies,
+  };
+}
+
+async function readBodySafe(req) {
+  try {
+    return await readJson(req);
+  } catch {
+    return {};
+  }
+}
+
+function guardStateChange(req, res, body) {
+  const rejected = rejectCsrf(req, body);
+  if (!rejected) return false;
+  send(res, rejected.status, { error: rejected.error });
+  return true;
 }
 
 async function handleFrontApi(req, res, url) {
@@ -80,17 +104,23 @@ async function handleFrontApi(req, res, url) {
     });
   }
 
-  if (route === 'GET /auth/session') {
+  if (route === 'GET /auth/csrf' || route === 'GET /auth/session') {
+    const csrf = withCsrf(req, [clearWaitlistCookie()]);
+    if (route === 'GET /auth/csrf') {
+      return send(res, 200, { csrfToken: csrf.token }, csrf.cookies);
+    }
     const { user, cookies } = await currentUser(req);
     return send(res, 200, {
       configured: adapter.configured(),
       user: user ? { email: user.email } : null,
-    }, cookies);
+      csrfToken: csrf.token,
+    }, [...csrf.cookies, ...cookies]);
   }
 
   if (route === 'POST /auth/signup') {
+    const body = await readBodySafe(req);
+    if (guardStateChange(req, res, body)) return;
     if (!adapter.configured()) return send(res, 503, { error: "Sign-in isn't open yet." });
-    const body = await readJson(req);
     if (body.ageConfirmed !== true) return send(res, 400, { error: 'Confirm that you are 18 or older.' });
     if (!validEmail(body.email)) return send(res, 400, { error: 'Enter a valid email address.' });
     if (!validPassword(body.password)) return send(res, 400, { error: 'Password must be at least 10 characters and include a letter and a number.' });
@@ -109,8 +139,9 @@ async function handleFrontApi(req, res, url) {
   }
 
   if (route === 'POST /auth/signin') {
+    const body = await readBodySafe(req);
+    if (guardStateChange(req, res, body)) return;
     if (!adapter.configured()) return send(res, 503, { error: "Sign-in isn't open yet." });
-    const body = await readJson(req);
     const result = await adapter.signIn({ email: String(body.email || '').trim(), password: body.password || '' });
     const tokens = tokensFromAuth(result.data);
     if (!result.ok || !tokens.accessToken) {
@@ -120,21 +151,25 @@ async function handleFrontApi(req, res, url) {
   }
 
   if (route === 'POST /auth/signout') {
+    const body = await readBodySafe(req);
+    if (guardStateChange(req, res, body)) return;
     const session = readSession(req);
     if (session.accessToken) await adapter.signOut(session.accessToken);
     return send(res, 200, { ok: true }, clearSessionCookies());
   }
 
   if (route === 'POST /auth/forgot') {
+    const body = await readBodySafe(req);
+    if (guardStateChange(req, res, body)) return;
     if (!adapter.configured()) return send(res, 503, { error: "Sign-in isn't open yet." });
-    const body = await readJson(req);
     if (validEmail(body.email)) await adapter.recover(String(body.email).trim());
     return send(res, 200, { ok: true });
   }
 
   if (route === 'POST /auth/reset') {
+    const body = await readBodySafe(req);
+    if (guardStateChange(req, res, body)) return;
     if (!adapter.configured()) return send(res, 503, { error: "Sign-in isn't open yet." });
-    const body = await readJson(req);
     if (!validPassword(body.password)) return send(res, 400, { error: 'Password must be at least 10 characters and include a letter and a number.' });
     const token = body.token || readSession(req).accessToken;
     const result = await adapter.updatePassword(token, body.password);
@@ -143,27 +178,30 @@ async function handleFrontApi(req, res, url) {
   }
 
   if (route === 'POST /waitlist') {
+    const body = await readBodySafe(req);
+    if (guardStateChange(req, res, body)) return;
     const ip = clientIp(req);
     if (!rateLimit(ip)) return send(res, 429, { error: 'Too many attempts. Please wait and try again.' });
     const { user, session, cookies } = await currentUser(req);
     if (!user) return send(res, 401, { error: 'Sign in to join the waitlist.' }, cookies);
-    const body = await readJson(req).catch(() => ({}));
     const product = body.product || PRODUCT;
     if (product !== PRODUCT) return send(res, 400, { error: 'Unknown product.' }, cookies);
     const result = await waitlist().joinWaitlist({ accessToken: session.accessToken, product });
     if (!result.ok) return send(res, result.status || 503, { error: result.error || 'Waitlist is not open yet.' }, cookies);
-    const already = session.waitlistJoined || result.waitlistStatus === 'already_on_list';
+    const already = alreadyJoined(user.id) || result.waitlistStatus === 'already_on_list';
+    rememberJoin(user.id);
     return send(res, 200, {
       ok: true,
       status: already ? 'already_on_list' : 'added',
       email: user.email,
-    }, [...cookies, waitlistCookie()]);
+    }, cookies);
   }
 
   if (route === 'POST /account/delete') {
+    const body = await readBodySafe(req);
+    if (guardStateChange(req, res, body)) return;
     const { user, session, cookies } = await currentUser(req);
     if (!user) return send(res, 401, { error: 'Sign in to delete your account.' }, cookies);
-    const body = await readJson(req);
     const typed = String(body.confirm || '').trim() === 'DELETE';
     let passwordOk = false;
     if (body.password) {

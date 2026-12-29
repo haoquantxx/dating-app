@@ -2,9 +2,9 @@
   "productName": "dating app",
   "productSlug": "dating-app",
   "metaTitle": "Dating app: a dating grid where you only see who sees you",
-  "metaDescription": "A dating grid in development, sorted by mutual compatibility, not who's online. Two-way filters, free likes and message requests. Join the waitlist.",
+  "metaDescription": "A dating grid in development, sorted by mutual compatibility, not who's online. Two-way filters and message requests. Join the waitlist.",
   "heroTitle": "If you can see them, they can see you.",
-  "heroSub": "The dating app is a dating grid in development, sorted by mutual compatibility. If your filters exclude someone, you disappear from their grid too. Likes are free, and a first message is a request the other person can accept or decline. Join the waitlist to hear when it opens.",
+  "heroSub": "A dating grid sorted by mutual compatibility. If your filters hide someone, you're hidden from them too.",
   "ctaPrimary": "Join the waitlist",
   "ctaSecondary": "How it will work",
   "waitlistLine": "Creating a free account adds you to the dating app waitlist.",
@@ -39,19 +39,15 @@
       "body": "The grid isn't sorted by who's online."
     },
     {
-      "title": "Likes are free, and you see why",
-      "body": "Seeing who liked you is never behind a paywall, and every card explains why that person appears."
-    },
-    {
-      "title": "Why this matters",
-      "body": "In a 2023 Pew survey of US adults, 56% of women under 50 who have used dating apps said they were sent unwanted explicit messages or images, and 43% said someone kept contacting them after they said no."
+      "title": "You see why",
+      "body": "Every card explains why that person appears."
     }
   ],
   "faqTitle": "Frequently asked questions",
   "faqs": [
     {
-      "q": "Can I use the dating app now?",
-      "a": "Not yet. Join the waitlist."
+      "q": "Can I use it now?",
+      "a": "Not yet. You can join the waitlist now."
     },
     {
       "q": "How will the grid be sorted?",

@@ -1,4 +1,4 @@
-# Architecture — MutualGrid (`dating-app`)
+# Architecture — dating app (`dating-app`)
 
 Follows the portfolio-wide layered architecture:
 - `src/server.js` — HTTP server & static asset allowlist (port `8791` default).

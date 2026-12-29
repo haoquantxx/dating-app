@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dating app: a dating grid where you only see who sees you</title>
-  <meta name="description" content="A dating grid in development, sorted by mutual compatibility, not who's online. Two-way filters, free likes and message requests. Join the waitlist.">
+  <meta name="description" content="A dating grid in development, sorted by mutual compatibility, not who's online. Two-way filters and message requests. Join the waitlist.">
   <link rel="icon" href="/assets/logos/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/shared.css">
 </head>
@@ -16,13 +16,14 @@
         <img class="brand-lockup-img logo-light" src="/assets/logos/lockup-light.svg" alt="dating app">
         <img class="brand-lockup-img logo-dark" src="/assets/logos/lockup-dark.svg" alt="dating app">
       </a>
-      <nav class="header-nav" aria-label="Primary">
+      <nav class="header-nav" id="site-nav" aria-label="Primary">
         <a href="#how-it-works">How it will work</a>
         <a href="#trust">Trust</a>
         <a href="#faq">FAQ</a>
         <a href="#coming-soon">Coming soon</a>
       </nav>
       <div class="header-actions">
+        <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">Menu</button>
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
         <a class="btn btn-ghost" href="/signin?product=dating-app&amp;intent=waitlist">Sign in</a>
         <a class="btn btn-primary" href="/signup?product=dating-app&amp;intent=waitlist">Join the waitlist</a>
@@ -36,7 +37,7 @@
         <div class="hero-copy">
           <span class="chip">Waitlist</span>
           <h1 class="hero-title">If you can see them, they can see you.</h1>
-          <p class="hero-sub">The dating app is a dating grid in development, sorted by mutual compatibility. If your filters exclude someone, you disappear from their grid too. Likes are free, and a first message is a request the other person can accept or decline. Join the waitlist to hear when it opens.</p>
+          <p class="hero-sub">A dating grid sorted by mutual compatibility. If your filters hide someone, you're hidden from them too.</p>
           <div class="hero-cta-row">
             <a class="btn btn-primary" href="/signup?product=dating-app&amp;intent=waitlist">Join the waitlist</a>
             <a class="btn" href="#how-it-works">How it will work</a>
@@ -59,10 +60,10 @@
             </div>
             <div class="visual-row">
               <div class="visual-row-main">
-                <span class="visual-row-title">Likes are free, and you see why</span>
-                <span class="visual-row-meta">Every card explains why that person appears</span>
+                <span class="visual-row-title">You see why</span>
+                <span class="visual-row-meta">Every card explains why that person appears.</span>
               </div>
-              <span class="chip chip-verified">Free</span>
+              <span class="chip chip-verified">Why</span>
             </div>
             <div class="visual-row">
               <div class="visual-row-main">
@@ -84,6 +85,7 @@
       <div class="container">
         <p class="section-eyebrow">How it will work</p>
         <h2 class="section-title">How it will work</h2>
+        <p class="section-lead">The dating app is a dating grid in development. If your filters exclude someone, you disappear from their grid too. A first message is a request the other person can accept or decline.</p>
         <div class="steps-grid">
           <article class="step-card">
             <span class="step-num">01</span>
@@ -119,12 +121,8 @@
             <p>The grid isn't sorted by who's online.</p>
           </article>
           <article class="trust-bullet-card">
-            <h3>Likes are free, and you see why</h3>
-            <p>Seeing who liked you is never behind a paywall, and every card explains why that person appears.</p>
-          </article>
-          <article class="trust-bullet-card">
-            <h3>Why this matters</h3>
-            <p>In a 2023 Pew survey of US adults, 56% of women under 50 who have used dating apps said they were sent unwanted explicit messages or images, and 43% said someone kept contacting them after they said no.</p>
+            <h3>You see why</h3>
+            <p>Every card explains why that person appears.</p>
           </article>
         </div>
         <div class="testimonials-slot" data-testimonials aria-label="User notes"></div>
@@ -137,8 +135,8 @@
         <h2 class="section-title">Frequently asked questions</h2>
         <div class="faq-list">
           <details class="faq-item" open>
-            <summary><span>Can I use the dating app now?</span></summary>
-            <div class="faq-answer">Not yet. Join the waitlist.</div>
+            <summary><span>Can I use it now?</span></summary>
+            <div class="faq-answer">Not yet. You can join the waitlist now.</div>
           </details>
           <details class="faq-item">
             <summary><span>How will the grid be sorted?</span></summary>

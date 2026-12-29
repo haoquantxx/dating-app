@@ -1,4 +1,4 @@
--- MutualGrid (Dating App) — Supabase PostgreSQL Schema with strict Row Level Security
+-- dating app — Supabase PostgreSQL Schema with strict Row Level Security
 -- Enforce mutual visibility, free likes, gated message requests, permanent blocks, and subscriptions.
 
 create extension if not exists pgcrypto;

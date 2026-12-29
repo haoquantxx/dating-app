@@ -10,12 +10,12 @@ function cookieSecure() {
   return String(process.env.APP_BASE_URL || '').startsWith('https://');
 }
 
-function serializeCookie(name, value, { maxAge = 60 * 60 * 24 * 7, clear = false } = {}) {
+function serializeCookie(name, value, { maxAge = 60 * 60 * 24 * 7, clear = false, sameSite = 'Lax' } = {}) {
   const parts = [
     `${name}=${clear ? '' : encodeURIComponent(value)}`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    `SameSite=${sameSite}`,
   ];
   if (cookieSecure()) parts.push('Secure');
   parts.push(`Max-Age=${clear ? 0 : maxAge}`);
@@ -27,17 +27,15 @@ function readSession(req) {
   return {
     accessToken: cookies[ACCESS_COOKIE] || '',
     refreshToken: cookies[REFRESH_COOKIE] || '',
-    waitlistJoined: cookies[WAITLIST_COOKIE] === 'dating-app',
   };
 }
 
-function sessionCookies({ accessToken, refreshToken, waitlistJoined = false }) {
-  const cookies = [
+function sessionCookies({ accessToken, refreshToken }) {
+  return [
     serializeCookie(ACCESS_COOKIE, accessToken || '', { maxAge: 60 * 60 }),
     serializeCookie(REFRESH_COOKIE, refreshToken || '', { maxAge: 60 * 60 * 24 * 30 }),
+    serializeCookie(WAITLIST_COOKIE, '', { clear: true }),
   ];
-  if (waitlistJoined) cookies.push(serializeCookie(WAITLIST_COOKIE, 'dating-app'));
-  return cookies;
 }
 
 function clearSessionCookies() {
@@ -48,8 +46,8 @@ function clearSessionCookies() {
   ];
 }
 
-function waitlistCookie() {
-  return serializeCookie(WAITLIST_COOKIE, 'dating-app');
+function clearWaitlistCookie() {
+  return serializeCookie(WAITLIST_COOKIE, '', { clear: true });
 }
 
 module.exports = {
@@ -59,5 +57,5 @@ module.exports = {
   readSession,
   sessionCookies,
   clearSessionCookies,
-  waitlistCookie,
+  clearWaitlistCookie,
 };

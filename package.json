@@ -2,7 +2,7 @@
   "name": "dating-app",
   "version": "0.1.0",
   "private": true,
-  "description": "MutualGrid — Reciprocal visibility on a compatibility-sorted dating grid with opt-in time-boxed availability, music-taste matching, and non-altering photo vibe matching.",
+  "description": "dating app — Reciprocal visibility on a compatibility-sorted dating grid with opt-in time-boxed availability, music-taste matching, and non-altering photo vibe matching.",
   "scripts": {
     "start": "node src/server.js",
     "worker": "node src/worker.js",

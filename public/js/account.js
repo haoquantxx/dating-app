@@ -12,10 +12,12 @@
     event.preventDefault();
     const confirm = document.getElementById('delete-confirm').value;
     const password = document.getElementById('delete-password').value;
+    const headers = await window.datingAppCsrf.headers();
+    const body = await window.datingAppCsrf.body({ confirm, password });
     const res = await fetch('/account/delete', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ confirm, password }),
+      headers,
+      body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -25,12 +27,16 @@
       }
       return;
     }
-    await fetch('/auth/signout', { method: 'POST' });
+    const outHeaders = await window.datingAppCsrf.headers();
+    const outBody = await window.datingAppCsrf.body({});
+    await fetch('/auth/signout', { method: 'POST', headers: outHeaders, body: JSON.stringify(outBody) });
     window.location.href = '/';
   });
 
   document.querySelector('[data-sign-out]')?.addEventListener('click', async () => {
-    await fetch('/auth/signout', { method: 'POST' });
+    const headers = await window.datingAppCsrf.headers();
+    const body = await window.datingAppCsrf.body({});
+    await fetch('/auth/signout', { method: 'POST', headers, body: JSON.stringify(body) });
     window.location.href = '/';
   });
 })();

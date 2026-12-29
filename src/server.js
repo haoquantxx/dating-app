@@ -8,7 +8,9 @@ loadEnv();
 
 const { sendJson } = require('./lib/http');
 const api = require('./api/routes');
-const { handleFrontApi, currentUser } = require('./front/http');
+const { handleFrontApi, currentUser, billingEnabled } = require('./front/http');
+const { issueCsrfToken } = require('./front/csrf');
+const { clearWaitlistCookie } = require('./front/session');
 
 const PUBLIC = path.resolve(__dirname, '../public');
 const MIME = {
@@ -48,6 +50,7 @@ const STATIC_ALLOW = new Set([
   'css/tokens.css',
   'js/landing.js',
   'js/dashboard.js',
+  'js/dashboard-billing.js',
   'js/auth-ui.js',
   'js/front.js',
   'js/auth-page.js',
@@ -68,14 +71,56 @@ function redirect(res, location) {
   res.end();
 }
 
-async function sendFile(res, rel) {
+async function sendFile(res, rel, extraHeaders = {}) {
   const content = await fs.promises.readFile(path.join(PUBLIC, rel));
   res.writeHead(200, {
     'content-type': MIME[path.extname(rel)] || 'application/octet-stream',
     'x-content-type-options': 'nosniff',
     'cache-control': 'no-cache',
+    ...extraHeaders,
   });
   res.end(content);
+}
+
+async function sendPage(req, res, rel) {
+  let html = await fs.promises.readFile(path.join(PUBLIC, rel), 'utf8');
+  const csrf = issueCsrfToken(req);
+  if (html.includes('</head>')) {
+    html = html.replace('</head>', `  <meta name="csrf-token" content="${csrf.token}">\n</head>`);
+  }
+  const cookies = [clearWaitlistCookie()];
+  if (csrf.cookie) cookies.push(csrf.cookie);
+  res.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'no-cache',
+    'set-cookie': cookies,
+  });
+  res.end(html);
+}
+
+async function sendDashboardAsset(res, pathname) {
+  if (pathname === '/js/dashboard-billing.js') {
+    if (!billingEnabled()) return sendJson(res, 404, { error: 'Not found.' });
+    return sendFile(res, 'js/dashboard-billing.js');
+  }
+  if (pathname === '/js/dashboard.js') {
+    return sendFile(res, 'js/dashboard.js');
+  }
+  let html = await fs.promises.readFile(path.join(PUBLIC, 'dashboard.html'), 'utf8');
+  if (billingEnabled()) {
+    const billingHtml = await fs.promises.readFile(path.join(PUBLIC, 'dashboard-billing.html'), 'utf8');
+    html = html.replace('<!-- BILLING_SLOT -->', billingHtml);
+    html = html.replace('</body>', '  <script src="/js/dashboard-billing.js" defer></script>\n</body>');
+  } else {
+    html = html.replace('<!-- BILLING_SLOT -->', '');
+  }
+  res.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'no-cache',
+  });
+  res.end(html);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -87,6 +132,8 @@ const server = http.createServer(async (req, res) => {
       || url.pathname === '/waitlist'
       || url.pathname === '/account/delete'
       || url.pathname === '/api/public-config'
+      || url.pathname === '/auth/csrf'
+      || url.pathname === '/auth/session'
     ) {
       const handled = await handleFrontApi(req, res, url);
       if (handled !== false) return;
@@ -107,8 +154,12 @@ const server = http.createServer(async (req, res) => {
       if (!user) return redirect(res, '/signin?product=dating-app&intent=waitlist');
     }
 
+    if (url.pathname === '/dashboard.html' || url.pathname === '/js/dashboard.js' || url.pathname === '/js/dashboard-billing.js') {
+      return await sendDashboardAsset(res, url.pathname);
+    }
+
     if (PAGE_ROUTES[url.pathname]) {
-      return await sendFile(res, PAGE_ROUTES[url.pathname]);
+      return await sendPage(req, res, PAGE_ROUTES[url.pathname]);
     }
 
     if (url.pathname === '/privacy.html') return redirect(res, '/privacy');

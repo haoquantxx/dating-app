@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Unified AI entry point for MutualGrid Dating App (Architecture Rule #3).
+ * Unified AI entry point for the dating app (Architecture Rule #3).
  * Supports Gemini, OpenAI, and Anthropic via a single switch statement.
  */
 

@@ -6,7 +6,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createAuthAdapter } = require('../src/front/auth-adapter');
-const { createWaitlistClient } = require('../src/front/waitlist');
+const { createWaitlistClient, resetJoinedUsers } = require('../src/front/waitlist');
 
 function listen(server) {
   return new Promise((resolve) => {
@@ -46,6 +46,44 @@ function cookieHeader(setCookie) {
   return list.map((row) => row.split(';')[0]).join('; ');
 }
 
+function mergeCookies(...parts) {
+  const map = new Map();
+  for (const part of parts) {
+    for (const piece of String(part || '').split(';')) {
+      const trimmed = piece.trim();
+      if (!trimmed) continue;
+      const i = trimmed.indexOf('=');
+      if (i < 0) continue;
+      map.set(trimmed.slice(0, i), trimmed.slice(i + 1));
+    }
+  }
+  return [...map.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+async function csrfContext(port, cookie = '') {
+  const res = await request(port, { path: '/auth/csrf', cookie });
+  return {
+    token: res.json().csrfToken,
+    cookie: mergeCookies(cookie, cookieHeader(res.headers['set-cookie'])),
+    origin: `http://127.0.0.1:${port}`,
+  };
+}
+
+async function postJson(port, pathName, { cookie = '', body = {}, headers = {}, origin, csrf } = {}) {
+  const ctx = csrf === undefined ? await csrfContext(port, cookie) : { token: csrf, cookie, origin: origin || `http://127.0.0.1:${port}` };
+  return request(port, {
+    method: 'POST',
+    path: pathName,
+    cookie: ctx.cookie || cookie,
+    body: csrf === null ? body : { ...body, csrf: ctx.token },
+    headers: {
+      ...(origin === null ? {} : { Origin: origin || ctx.origin }),
+      ...(csrf === null ? {} : { 'X-CSRF-Token': ctx.token || '' }),
+      ...headers,
+    },
+  });
+}
+
 test('public pages render and keep required plumbing routes', async () => {
   process.env.HOST = '127.0.0.1';
   process.env.DATING_APP_PORT = '0';
@@ -64,10 +102,14 @@ test('public pages render and keep required plumbing routes', async () => {
     }
     const home = await request(port, { path: '/' });
     assert.match(home.text, /If you can see them, they can see you/);
+    assert.match(home.text, /A dating grid sorted by mutual compatibility. If your filters hide someone, you're hidden from them too./);
     assert.match(home.text, /\/signup\?product=dating-app&amp;intent=waitlist/);
     assert.match(home.text, /Sign in/);
+    assert.match(home.text, /data-menu-toggle/);
+    assert.match(home.text, /aria-controls="site-nav"/);
     assert.doesNotMatch(home.text, /href="\/privacy"/);
     assert.doesNotMatch(home.text, /href="\/terms"/);
+    assert.doesNotMatch(home.text, /hear when it opens|tell you when it opens|free likes|Likes are free/i);
     assert.doesNotMatch(home.text, /\$[0-9]/);
     assert.doesNotMatch(home.text, /download/i);
 
@@ -78,6 +120,9 @@ test('public pages render and keep required plumbing routes', async () => {
     const signup = await request(port, { path: '/signup' });
     assert.match(signup.text, /I confirm I am 18 or older/);
     assert.match(signup.text, />Sign in<\/a>/);
+    assert.match(signup.text, /By creating an account you agree to the/);
+    assert.match(signup.text, /href="\/terms"/);
+    assert.match(signup.text, /href="\/privacy"/);
 
     const privacy = await request(port, { path: '/privacy' });
     assert.match(privacy.text, /being finalised/);
@@ -100,9 +145,17 @@ test('public pages render and keep required plumbing routes', async () => {
     const billing = await request(port, { path: '/api/billing/status' });
     assert.equal(billing.status, 404);
 
-    const closed = await request(port, { method: 'POST', path: '/auth/signin', body: { email: 'a@example.com', password: 'password12' } });
+    const closed = await postJson(port, '/auth/signin', { body: { email: 'a@example.com', password: 'password12' } });
     assert.equal(closed.status, 503);
     assert.match(closed.json().error, /isn't open yet/);
+
+    const dash = await request(port, { path: '/dashboard.html' });
+    assert.equal(dash.status, 200);
+    assert.doesNotMatch(dash.text, /Upgrade Pro|Plan: Free|plan-status-pill|upgrade-pro-btn|billing/i);
+    const dashJs = await request(port, { path: '/js/dashboard.js' });
+    assert.doesNotMatch(dashJs.text, /Upgrade Pro|Plan: Free|plan-status-pill|upgrade-pro-btn|\/api\/billing/i);
+    const billingJs = await request(port, { path: '/js/dashboard-billing.js' });
+    assert.equal(billingJs.status, 404);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -164,6 +217,7 @@ test('auth adapter talks to mocked Supabase and waitlist RPC stays on the server
   process.env.SUPABASE_ANON_KEY = 'anon-test';
   process.env.BILLING_ENABLED = '0';
   process.env.WAITLIST_RATE_LIMIT = '20';
+  resetJoinedUsers();
 
   const adapter = createAuthAdapter({
     url: process.env.SUPABASE_URL,
@@ -187,55 +241,44 @@ test('auth adapter talks to mocked Supabase and waitlist RPC stays on the server
   const { server } = require('../src/server');
   const port = await listen(server);
   try {
-    const signup = await request(port, {
-      method: 'POST',
-      path: '/auth/signup',
+    const signup = await postJson(port, '/auth/signup', {
       body: { email: 'new@example.com', password: 'GoodPass12', ageConfirmed: true },
     });
     assert.equal(signup.status, 201);
     const cookie = cookieHeader(signup.headers['set-cookie']);
     assert.match(cookie, /da_access=/);
 
-    const noAge = await request(port, {
-      method: 'POST',
-      path: '/auth/signup',
+    const noAge = await postJson(port, '/auth/signup', {
       body: { email: 'new@example.com', password: 'GoodPass12', ageConfirmed: false },
     });
     assert.equal(noAge.status, 400);
 
-    const signin = await request(port, {
-      method: 'POST',
-      path: '/auth/signin',
+    const signin = await postJson(port, '/auth/signin', {
       body: { email: 'pat@example.com', password: 'GoodPass12' },
     });
     assert.equal(signin.status, 200);
     const sessionCookie = cookieHeader(signin.headers['set-cookie']);
 
     const browserRpc = calls.filter((c) => c.url.includes('join_waitlist')).length;
-    const wait = await request(port, {
-      method: 'POST',
-      path: '/waitlist',
+    const wait = await postJson(port, '/waitlist', {
       cookie: sessionCookie,
       body: { product: 'dating-app' },
     });
     assert.equal(wait.status, 200);
     assert.equal(wait.json().status, 'added');
     assert.equal(calls.filter((c) => c.url.includes('join_waitlist')).length, browserRpc + 1);
+    assert.doesNotMatch(cookieHeader(wait.headers['set-cookie']), /da_waitlist=dating-app/);
 
-    const again = await request(port, {
-      method: 'POST',
-      path: '/waitlist',
-      cookie: [sessionCookie, cookieHeader(wait.headers['set-cookie'])].filter(Boolean).join('; '),
+    const again = await postJson(port, '/waitlist', {
+      cookie: mergeCookies(sessionCookie, cookieHeader(wait.headers['set-cookie'])),
       body: { product: 'dating-app' },
     });
     assert.equal(again.json().status, 'already_on_list');
 
-    const anonWait = await request(port, { method: 'POST', path: '/waitlist', body: { product: 'dating-app' } });
+    const anonWait = await postJson(port, '/waitlist', { body: { product: 'dating-app' } });
     assert.equal(anonWait.status, 401);
 
-    const del = await request(port, {
-      method: 'POST',
-      path: '/account/delete',
+    const del = await postJson(port, '/account/delete', {
       cookie: sessionCookie,
       body: { confirm: 'DELETE' },
     });
@@ -285,6 +328,11 @@ test('public site files omit held-back copy, prices, downloads, and the old bran
     assert.doesNotMatch(src, /MutualGrid|mutualgrid/, rel);
     assert.doesNotMatch(src, /email you/i, rel);
     assert.doesNotMatch(src, /we'll email/i, rel);
+    assert.doesNotMatch(src, /Likes are free/i, rel);
+    assert.doesNotMatch(src, /never behind a paywall/i, rel);
+    assert.doesNotMatch(src, /Why this matters/i, rel);
+    assert.doesNotMatch(src, /hear when it opens|tell you when it opens/i, rel);
+    assert.doesNotMatch(src, /free likes/i, rel);
   }
 });
 
@@ -325,37 +373,34 @@ test('POST /waitlist covers new, already-on-list, and error cases', async () => 
   process.env.SUPABASE_URL = `http://127.0.0.1:${mockPort}`;
   process.env.SUPABASE_ANON_KEY = 'anon-test';
   process.env.WAITLIST_RATE_LIMIT = '50';
+  resetJoinedUsers();
   delete require.cache[require.resolve('../src/server')];
   const { server } = require('../src/server');
   const port = await listen(server);
   try {
-    const signedOut = await request(port, { method: 'POST', path: '/waitlist', body: { product: 'dating-app' } });
+    const signedOut = await postJson(port, '/waitlist', { body: { product: 'dating-app' } });
     assert.equal(signedOut.status, 401);
 
-    const signin = await request(port, {
-      method: 'POST',
-      path: '/auth/signin',
+    const signin = await postJson(port, '/auth/signin', {
       body: { email: 'pat@example.com', password: 'GoodPass12' },
     });
     const cookie = cookieHeader(signin.headers['set-cookie']);
 
     rpcMode = 'added';
-    const added = await request(port, { method: 'POST', path: '/waitlist', cookie, body: { product: 'dating-app' } });
+    const added = await postJson(port, '/waitlist', { cookie, body: { product: 'dating-app' } });
     assert.equal(added.status, 200);
     assert.equal(added.json().status, 'added');
 
     rpcMode = 'already_on_list';
-    const already = await request(port, {
-      method: 'POST',
-      path: '/waitlist',
-      cookie: [cookie, cookieHeader(added.headers['set-cookie'])].filter(Boolean).join('; '),
+    const already = await postJson(port, '/waitlist', {
+      cookie: mergeCookies(cookie, cookieHeader(added.headers['set-cookie'])),
       body: { product: 'dating-app' },
     });
     assert.equal(already.status, 200);
     assert.equal(already.json().status, 'already_on_list');
 
     rpcMode = 'error';
-    const failed = await request(port, { method: 'POST', path: '/waitlist', cookie, body: { product: 'dating-app' } });
+    const failed = await postJson(port, '/waitlist', { cookie, body: { product: 'dating-app' } });
     assert.equal(failed.status, 500);
     assert.match(failed.json().error, /Could not join the waitlist/);
   } finally {
@@ -398,9 +443,7 @@ test('waitlist confirmed states, signed-out redirects, and account delete honest
       assert.match(res.headers.location, /\/signin/);
     }
 
-    const signin = await request(port, {
-      method: 'POST',
-      path: '/auth/signin',
+    const signin = await postJson(port, '/auth/signin', {
       body: { email: 'pat@example.com', password: 'GoodPass12' },
     });
     const cookie = cookieHeader(signin.headers['set-cookie']);
@@ -416,15 +459,153 @@ test('waitlist confirmed states, signed-out redirects, and account delete honest
     const account = await request(port, { path: '/account', cookie });
     assert.equal(account.status, 200);
     assert.match(account.text, /Delete my account/);
+    assert.match(account.text, /csrf-token/);
 
-    const del = await request(port, {
-      method: 'POST',
-      path: '/account/delete',
+    const del = await postJson(port, '/account/delete', {
       cookie,
       body: { confirm: 'DELETE' },
     });
     assert.equal(del.status, 503);
     assert.match(del.json().error, /not available yet/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => mock.close(resolve));
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_ANON_KEY;
+  }
+});
+
+test('CSRF and Origin checks reject cross-site and missing-token posts', async () => {
+  const mock = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    if (req.url === '/auth/v1/token?grant_type=password') {
+      res.end(JSON.stringify({ access_token: 'tok-csrf', refresh_token: 'ref-csrf', user: { email: 'pat@example.com', id: 'u-csrf' } }));
+      return;
+    }
+    if (req.url === '/auth/v1/user' && req.headers.authorization === 'Bearer tok-csrf') {
+      res.end(JSON.stringify({ email: 'pat@example.com', id: 'u-csrf' }));
+      return;
+    }
+    if (req.url === '/rest/v1/rpc/join_waitlist') {
+      res.end(JSON.stringify({ status: 'added' }));
+      return;
+    }
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: 'missing' }));
+  });
+  const mockPort = await listen(mock);
+  process.env.SUPABASE_URL = `http://127.0.0.1:${mockPort}`;
+  process.env.SUPABASE_ANON_KEY = 'anon-test';
+  process.env.APP_BASE_URL = 'http://127.0.0.1';
+  delete process.env.ACCOUNT_DELETE_URL;
+  delete require.cache[require.resolve('../src/server')];
+  const { server } = require('../src/server');
+  const port = await listen(server);
+  process.env.APP_BASE_URL = `http://127.0.0.1:${port}`;
+  try {
+    const signin = await postJson(port, '/auth/signin', {
+      body: { email: 'pat@example.com', password: 'GoodPass12' },
+    });
+    const cookie = cookieHeader(signin.headers['set-cookie']);
+
+    const evil = await postJson(port, '/account/delete', {
+      cookie,
+      body: { confirm: 'DELETE' },
+      origin: 'https://evil.example',
+    });
+    assert.equal(evil.status, 403);
+
+    const missing = await postJson(port, '/account/delete', {
+      cookie,
+      body: { confirm: 'DELETE' },
+      csrf: null,
+    });
+    assert.equal(missing.status, 403);
+
+    const waitEvil = await postJson(port, '/waitlist', {
+      cookie,
+      body: { product: 'dating-app' },
+      origin: 'https://evil.example',
+    });
+    assert.equal(waitEvil.status, 403);
+
+    const ok = await postJson(port, '/account/delete', {
+      cookie,
+      body: { confirm: ' DELETE ' },
+    });
+    assert.equal(ok.status, 503);
+    assert.match(ok.json().error, /not available yet/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => mock.close(resolve));
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_ANON_KEY;
+  }
+});
+
+test('a second account does not inherit the first account waitlist state', async () => {
+  const mock = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks).toString('utf8');
+      res.setHeader('content-type', 'application/json');
+      if (req.url === '/auth/v1/token?grant_type=password') {
+        const parsed = JSON.parse(body || '{}');
+        const second = parsed.email === 'second@example.com';
+        res.end(JSON.stringify({
+          access_token: second ? 'tok-two' : 'tok-one',
+          refresh_token: second ? 'ref-two' : 'ref-one',
+          user: { email: parsed.email, id: second ? 'u-two' : 'u-one' },
+        }));
+        return;
+      }
+      if (req.url === '/auth/v1/user') {
+        if (req.headers.authorization === 'Bearer tok-one') {
+          res.end(JSON.stringify({ email: 'one@example.com', id: 'u-one' }));
+          return;
+        }
+        if (req.headers.authorization === 'Bearer tok-two') {
+          res.end(JSON.stringify({ email: 'second@example.com', id: 'u-two' }));
+          return;
+        }
+        res.statusCode = 401;
+        res.end(JSON.stringify({ error: 'no' }));
+        return;
+      }
+      if (req.url === '/rest/v1/rpc/join_waitlist') {
+        res.end(JSON.stringify({ status: 'added' }));
+        return;
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ error: 'missing' }));
+    });
+  });
+  const mockPort = await listen(mock);
+  process.env.SUPABASE_URL = `http://127.0.0.1:${mockPort}`;
+  process.env.SUPABASE_ANON_KEY = 'anon-test';
+  process.env.WAITLIST_RATE_LIMIT = '50';
+  delete require.cache[require.resolve('../src/server')];
+  resetJoinedUsers();
+  const { server } = require('../src/server');
+  const port = await listen(server);
+  try {
+    const first = await postJson(port, '/auth/signin', {
+      body: { email: 'one@example.com', password: 'GoodPass12' },
+    });
+    const firstCookie = cookieHeader(first.headers['set-cookie']);
+    const firstJoin = await postJson(port, '/waitlist', { cookie: firstCookie, body: { product: 'dating-app' } });
+    assert.equal(firstJoin.json().status, 'added');
+    const firstAgain = await postJson(port, '/waitlist', { cookie: firstCookie, body: { product: 'dating-app' } });
+    assert.equal(firstAgain.json().status, 'already_on_list');
+
+    const second = await postJson(port, '/auth/signin', {
+      body: { email: 'second@example.com', password: 'GoodPass12' },
+    });
+    const secondCookie = mergeCookies(cookieHeader(second.headers['set-cookie']), 'da_waitlist=dating-app');
+    const secondJoin = await postJson(port, '/waitlist', { cookie: secondCookie, body: { product: 'dating-app' } });
+    assert.equal(secondJoin.status, 200);
+    assert.equal(secondJoin.json().status, 'added');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await new Promise((resolve) => mock.close(resolve));

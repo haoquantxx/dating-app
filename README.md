@@ -1,4 +1,4 @@
-# MutualGrid (`dating-app`)
+# dating app (`dating-app`)
 
 **Reciprocal visibility on a compatibility-sorted dating grid — zero swipe fatigue, zero mandatory "online now" pressure, and free likes.**
 

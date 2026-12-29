@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Thin HTTP routes for MutualGrid Dating App (src/api/routes.js).
+ * Thin HTTP routes for the dating app (src/api/routes.js).
  * Architecture Rule #2: Never touches src/db/ directly — delegates exclusively to src/services/*.
  */
 

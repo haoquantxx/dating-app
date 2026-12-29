@@ -1,3 +1,3 @@
 (() => {
-  // Progressive enhancement hook for MutualGrid landing page.
+  // Progressive enhancement hook for the dating app landing page.
 })();

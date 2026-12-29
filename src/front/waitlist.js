@@ -1,6 +1,19 @@
 'use strict';
 
 const PRODUCT = 'dating-app';
+const joinedUsers = new Set();
+
+function rememberJoin(userId) {
+  if (userId) joinedUsers.add(String(userId));
+}
+
+function alreadyJoined(userId) {
+  return Boolean(userId) && joinedUsers.has(String(userId));
+}
+
+function resetJoinedUsers() {
+  joinedUsers.clear();
+}
 
 function createWaitlistClient({
   url = process.env.SUPABASE_URL || '',
@@ -75,4 +88,4 @@ function rateLimit(ip, { limit = Number(process.env.WAITLIST_RATE_LIMIT || 5), w
   return true;
 }
 
-module.exports = { createWaitlistClient, rateLimit, PRODUCT };
+module.exports = { createWaitlistClient, rateLimit, PRODUCT, rememberJoin, alreadyJoined, resetJoinedUsers };

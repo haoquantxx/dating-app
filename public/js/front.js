@@ -16,6 +16,54 @@
   }
   applyTheme(initial);
 
+  function csrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+  }
+
+  window.datingAppCsrf = {
+    token: csrfToken,
+    async headers() {
+      let token = csrfToken();
+      if (!token) {
+        const data = await fetch('/auth/csrf').then((r) => r.json()).catch(() => ({}));
+        token = data.csrfToken || '';
+      }
+      return { 'Content-Type': 'application/json', 'X-CSRF-Token': token };
+    },
+    async body(payload) {
+      const headers = await this.headers();
+      return { ...payload, csrf: headers['X-CSRF-Token'] };
+    },
+  };
+
+  const menuBtn = document.querySelector('[data-menu-toggle]');
+  const nav = document.getElementById('site-nav');
+  function setMenu(open) {
+    if (!menuBtn || !nav) return;
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    nav.classList.toggle('is-open', open);
+    if (open) {
+      const first = nav.querySelector('a');
+      if (first) first.focus();
+    }
+  }
+  if (menuBtn && nav) {
+    menuBtn.addEventListener('click', () => {
+      setMenu(menuBtn.getAttribute('aria-expanded') !== 'true');
+    });
+    nav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMenu(false));
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
+        setMenu(false);
+        menuBtn.focus();
+      }
+    });
+  }
+
   document.addEventListener('click', (event) => {
     const toggle = event.target.closest('[data-theme-toggle]');
     if (!toggle) return;

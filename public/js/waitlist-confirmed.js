@@ -8,10 +8,12 @@
   const emailEl = document.querySelector('[data-user-email]');
   if (emailEl) emailEl.textContent = session.user.email;
 
+  const headers = await window.datingAppCsrf.headers();
+  const body = await window.datingAppCsrf.body({ product: 'dating-app' });
   const res = await fetch('/waitlist', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ product: 'dating-app' }),
+    headers,
+    body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -22,12 +24,14 @@
     document.querySelector('[data-wl-new]').hidden = true;
     return;
   }
-  const already = data.status === 'already_on_list' || new URLSearchParams(location.search).get('state') === 'already-on-list';
+  const already = data.status === 'already_on_list';
   document.querySelector('[data-wl-new]').hidden = already;
   document.querySelector('[data-wl-already]').hidden = !already;
 
   document.querySelector('[data-sign-out]')?.addEventListener('click', async () => {
-    await fetch('/auth/signout', { method: 'POST' });
+    const outHeaders = await window.datingAppCsrf.headers();
+    const outBody = await window.datingAppCsrf.body({});
+    await fetch('/auth/signout', { method: 'POST', headers: outHeaders, body: JSON.stringify(outBody) });
     window.location.href = '/';
   });
 })();
