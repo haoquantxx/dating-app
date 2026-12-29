@@ -36,7 +36,7 @@
     },
     {
       "title": "No pressure to be online",
-      "body": "The grid isn't sorted by who's online. \"Available now\" is an opt-in filter, off by default, that you turn on for 30 minutes, 1 hour or 2 hours, and it expires on its own."
+      "body": "The grid isn't sorted by who's online."
     },
     {
       "title": "Likes are free, and you see why",
@@ -64,10 +64,6 @@
     {
       "q": "Will anyone be able to message me?",
       "a": "A first message is a message request that you accept or decline. People outside your mutual filters can't open a chat with you."
-    },
-    {
-      "q": "What is \"Available now\"?",
-      "a": "An optional filter for when you want to meet people who are free right now. It's off by default. You turn it on for 30 minutes, 1 hour or 2 hours, and it switches off by itself."
     }
   ],
   "comingSoonTitle": "On the way for dating app",

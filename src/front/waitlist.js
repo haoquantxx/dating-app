@@ -20,15 +20,20 @@ function createWaitlistClient({
     if (!accessToken) {
       return { ok: false, configured: true, status: 401, error: 'Sign in to join the waitlist.' };
     }
-    const res = await fetchImpl(`${baseUrl}/rest/v1/rpc/join_waitlist`, {
-      method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ p_product: product }),
-    });
+    let res;
+    try {
+      res = await fetchImpl(`${baseUrl}/rest/v1/rpc/join_waitlist`, {
+        method: 'POST',
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_product: product }),
+      });
+    } catch {
+      return { ok: false, configured: true, status: 503, error: 'Waitlist is not open yet.' };
+    }
     const text = await res.text();
     let data = null;
     try {

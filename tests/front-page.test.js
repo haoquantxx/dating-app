@@ -254,6 +254,182 @@ test('auth adapter talks to mocked Supabase and waitlist RPC stays on the server
   }
 });
 
+function publicSiteFiles() {
+  const roots = [
+    '../public/index.html',
+    '../public/signin.html',
+    '../public/signup.html',
+    '../public/forgot-password.html',
+    '../public/reset-password.html',
+    '../public/check-email.html',
+    '../public/verify-email.html',
+    '../public/waitlist-confirmed.html',
+    '../public/account.html',
+    '../public/privacy.html',
+    '../public/terms.html',
+    '../public/copy.json',
+    '../public/js/front.js',
+    '../public/js/auth-page.js',
+    '../public/js/waitlist-confirmed.js',
+    '../public/js/account.js',
+  ];
+  return roots.map((rel) => ({ rel, src: fs.readFileSync(path.resolve(__dirname, rel), 'utf8') }));
+}
+
+test('public site files omit held-back copy, prices, downloads, and the old brand name', () => {
+  for (const { rel, src } of publicSiteFiles()) {
+    assert.doesNotMatch(src, /\[CONFIRM\]|\[PLACEHOLDER\]/, rel);
+    assert.doesNotMatch(src, /Available now/i, rel);
+    assert.doesNotMatch(src, /\$[0-9]/, rel);
+    assert.doesNotMatch(src, /download/i, rel);
+    assert.doesNotMatch(src, /MutualGrid|mutualgrid/, rel);
+  }
+});
+
+test('POST /waitlist covers new, already-on-list, and error cases', async () => {
+  let rpcMode = 'added';
+  const mock = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      res.setHeader('content-type', 'application/json');
+      if (req.url === '/auth/v1/token?grant_type=password') {
+        res.end(JSON.stringify({ access_token: 'tok-wait', refresh_token: 'ref-wait', user: { email: 'pat@example.com', id: 'u1' } }));
+        return;
+      }
+      if (req.url === '/auth/v1/user') {
+        if (req.headers.authorization === 'Bearer tok-wait') {
+          res.end(JSON.stringify({ email: 'pat@example.com', id: 'u1' }));
+          return;
+        }
+        res.statusCode = 401;
+        res.end(JSON.stringify({ error: 'no' }));
+        return;
+      }
+      if (req.url === '/rest/v1/rpc/join_waitlist') {
+        if (rpcMode === 'error') {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ message: 'rpc failed' }));
+          return;
+        }
+        res.end(JSON.stringify({ status: rpcMode }));
+        return;
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ error: 'missing' }));
+    });
+  });
+  const mockPort = await listen(mock);
+  process.env.SUPABASE_URL = `http://127.0.0.1:${mockPort}`;
+  process.env.SUPABASE_ANON_KEY = 'anon-test';
+  process.env.WAITLIST_RATE_LIMIT = '50';
+  delete require.cache[require.resolve('../src/server')];
+  const { server } = require('../src/server');
+  const port = await listen(server);
+  try {
+    const signedOut = await request(port, { method: 'POST', path: '/waitlist', body: { product: 'dating-app' } });
+    assert.equal(signedOut.status, 401);
+
+    const signin = await request(port, {
+      method: 'POST',
+      path: '/auth/signin',
+      body: { email: 'pat@example.com', password: 'GoodPass12' },
+    });
+    const cookie = cookieHeader(signin.headers['set-cookie']);
+
+    rpcMode = 'added';
+    const added = await request(port, { method: 'POST', path: '/waitlist', cookie, body: { product: 'dating-app' } });
+    assert.equal(added.status, 200);
+    assert.equal(added.json().status, 'added');
+
+    rpcMode = 'already_on_list';
+    const already = await request(port, {
+      method: 'POST',
+      path: '/waitlist',
+      cookie: [cookie, cookieHeader(added.headers['set-cookie'])].filter(Boolean).join('; '),
+      body: { product: 'dating-app' },
+    });
+    assert.equal(already.status, 200);
+    assert.equal(already.json().status, 'already_on_list');
+
+    rpcMode = 'error';
+    const failed = await request(port, { method: 'POST', path: '/waitlist', cookie, body: { product: 'dating-app' } });
+    assert.equal(failed.status, 500);
+    assert.match(failed.json().error, /Could not join the waitlist/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => mock.close(resolve));
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_ANON_KEY;
+  }
+});
+
+test('waitlist confirmed states, signed-out redirects, and account delete honest error', async () => {
+  const mock = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    if (req.url === '/auth/v1/token?grant_type=password') {
+      res.end(JSON.stringify({ access_token: 'tok-acct', refresh_token: 'ref-acct', user: { email: 'pat@example.com', id: 'u1' } }));
+      return;
+    }
+    if (req.url === '/auth/v1/user' && req.headers.authorization === 'Bearer tok-acct') {
+      res.end(JSON.stringify({ email: 'pat@example.com', id: 'u1' }));
+      return;
+    }
+    if (req.url === '/rest/v1/rpc/join_waitlist') {
+      res.end(JSON.stringify({ status: 'added' }));
+      return;
+    }
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: 'missing' }));
+  });
+  const mockPort = await listen(mock);
+  process.env.SUPABASE_URL = `http://127.0.0.1:${mockPort}`;
+  process.env.SUPABASE_ANON_KEY = 'anon-test';
+  delete process.env.ACCOUNT_DELETE_URL;
+  delete require.cache[require.resolve('../src/server')];
+  const { server } = require('../src/server');
+  const port = await listen(server);
+  try {
+    for (const route of ['/app', '/account', '/waitlist/confirmed']) {
+      const res = await request(port, { path: route });
+      assert.equal(res.status, 302, route);
+      assert.match(res.headers.location, /\/signin/);
+    }
+
+    const signin = await request(port, {
+      method: 'POST',
+      path: '/auth/signin',
+      body: { email: 'pat@example.com', password: 'GoodPass12' },
+    });
+    const cookie = cookieHeader(signin.headers['set-cookie']);
+
+    const confirmed = await request(port, { path: '/waitlist/confirmed?product=dating-app', cookie });
+    assert.equal(confirmed.status, 200);
+    assert.match(confirmed.text, /You’re on the list/);
+    assert.match(confirmed.text, /You’re already on the list/);
+    assert.match(confirmed.text, /data-wl-new/);
+    assert.match(confirmed.text, /data-wl-already/);
+
+    const account = await request(port, { path: '/account', cookie });
+    assert.equal(account.status, 200);
+    assert.match(account.text, /Delete my account/);
+
+    const del = await request(port, {
+      method: 'POST',
+      path: '/account/delete',
+      cookie,
+      body: { confirm: 'DELETE' },
+    });
+    assert.equal(del.status, 503);
+    assert.match(del.json().error, /not available yet/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => mock.close(resolve));
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_ANON_KEY;
+  }
+});
+
 test('new public files do not mention retired tags or brand names', () => {
   const files = [
     '../public/index.html',

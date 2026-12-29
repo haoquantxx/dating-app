@@ -17,19 +17,23 @@ function createAuthAdapter({
     }
     const headers = { apikey: anonKey, 'Content-Type': 'application/json' };
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    const res = await fetchImpl(`${baseUrl}/auth/v1/${endpoint}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const text = await res.text();
-    let data = null;
     try {
-      data = text ? JSON.parse(text) : null;
+      const res = await fetchImpl(`${baseUrl}/auth/v1/${endpoint}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const text = await res.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = { error: text };
+      }
+      return { ok: res.ok, configured: true, status: res.status, data };
     } catch {
-      data = { error: text };
+      return { ok: false, configured: true, status: 503, data: { error: 'network' } };
     }
-    return { ok: res.ok, configured: true, status: res.status, data };
   }
 
   async function signUp({ email, password }) {
