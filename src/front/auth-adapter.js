@@ -11,6 +11,11 @@ function createAuthAdapter({
     return Boolean(baseUrl && anonKey);
   }
 
+  function confirmRedirect() {
+    const base = String(process.env.APP_BASE_URL || '').replace(/\/+$/, '');
+    return base ? `${base}/auth/confirm` : '';
+  }
+
   async function authRequest(endpoint, { method = 'POST', body = null, accessToken = '' } = {}) {
     if (!configured()) {
       return { ok: false, configured: false, status: 503, data: { error: 'not_configured' } };
@@ -37,7 +42,9 @@ function createAuthAdapter({
   }
 
   async function signUp({ email, password }) {
-    return authRequest('signup', { body: { email, password } });
+    const redirectTo = confirmRedirect();
+    const endpoint = redirectTo ? `signup?redirect_to=${encodeURIComponent(redirectTo)}` : 'signup';
+    return authRequest(endpoint, { body: { email, password } });
   }
 
   async function signIn({ email, password }) {
@@ -61,7 +68,13 @@ function createAuthAdapter({
   }
 
   async function recover(email) {
-    return authRequest('recover', { body: { email } });
+    const redirectTo = confirmRedirect();
+    const endpoint = redirectTo ? `recover?redirect_to=${encodeURIComponent(redirectTo)}` : 'recover';
+    return authRequest(endpoint, { body: { email } });
+  }
+
+  async function verify({ tokenHash, type }) {
+    return authRequest('verify', { body: { token_hash: tokenHash, type } });
   }
 
   async function updatePassword(accessToken, password) {
@@ -80,6 +93,7 @@ function createAuthAdapter({
     getUser,
     refresh,
     recover,
+    verify,
     updatePassword,
     onAuthChange,
   };

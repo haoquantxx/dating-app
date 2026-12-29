@@ -93,7 +93,7 @@ test('public pages render and keep required plumbing routes', async () => {
   const { server } = require('../src/server');
   const port = await listen(server);
   try {
-    for (const route of ['/', '/signin', '/signup', '/privacy', '/terms', '/forgot-password', '/check-email']) {
+    for (const route of ['/', '/signin', '/signup', '/privacy', '/terms', '/contact', '/forgot-password', '/check-email']) {
       const res = await request(port, { path: route });
       assert.equal(res.status, 200, route);
       assert.match(res.text, /dating app/i);
@@ -115,11 +115,14 @@ test('public pages render and keep required plumbing routes', async () => {
 
     const signin = await request(port, { path: '/signin' });
     assert.match(signin.text, /Create account/);
-    assert.doesNotMatch(signin.text, />Sign in<\/a>/);
+    assert.match(signin.text, />Sign in<\/a>/);
+    assert.doesNotMatch(signin.text, /Sign out/);
 
     const signup = await request(port, { path: '/signup' });
     assert.match(signup.text, /I confirm I am 18 or older/);
     assert.match(signup.text, />Sign in<\/a>/);
+    assert.match(signup.text, /Create account/);
+    assert.doesNotMatch(signup.text, /Sign out/);
     assert.match(signup.text, /By creating an account you agree to the/);
     assert.match(signup.text, /href="\/terms"/);
     assert.match(signup.text, /href="\/privacy"/);
@@ -131,7 +134,7 @@ test('public pages render and keep required plumbing routes', async () => {
 
     const app = await request(port, { path: '/app' });
     assert.equal(app.status, 302);
-    assert.match(app.headers.location, /\/signin/);
+    assert.equal(app.headers.location, '/');
 
     const confirmed = await request(port, { path: '/waitlist/confirmed' });
     assert.equal(confirmed.status, 302);
@@ -150,12 +153,16 @@ test('public pages render and keep required plumbing routes', async () => {
     assert.match(closed.json().error, /isn't open yet/);
 
     const dash = await request(port, { path: '/dashboard.html' });
-    assert.equal(dash.status, 200);
-    assert.doesNotMatch(dash.text, /Upgrade Pro|Plan: Free|plan-status-pill|upgrade-pro-btn|billing/i);
+    assert.equal(dash.status, 302);
+    assert.equal(dash.headers.location, '/');
     const dashJs = await request(port, { path: '/js/dashboard.js' });
-    assert.doesNotMatch(dashJs.text, /Upgrade Pro|Plan: Free|plan-status-pill|upgrade-pro-btn|\/api\/billing/i);
+    assert.equal(dashJs.status, 404);
     const billingJs = await request(port, { path: '/js/dashboard-billing.js' });
     assert.equal(billingJs.status, 404);
+    const billingCheckout = await request(port, { method: 'POST', path: '/api/billing/checkout', body: {} });
+    assert.equal(billingCheckout.status, 404);
+    const billingHook = await request(port, { method: 'POST', path: '/api/billing/webhook', body: {} });
+    assert.equal(billingHook.status, 404);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -241,14 +248,14 @@ test('auth adapter talks to mocked Supabase and waitlist RPC stays on the server
   const { server } = require('../src/server');
   const port = await listen(server);
   try {
-    const signup = await postJson(port, '/auth/signup', {
+    const signup = await postJson(port, '/signup', {
       body: { email: 'new@example.com', password: 'GoodPass12', ageConfirmed: true },
     });
     assert.equal(signup.status, 201);
     const cookie = cookieHeader(signup.headers['set-cookie']);
     assert.match(cookie, /da_access=/);
 
-    const noAge = await postJson(port, '/auth/signup', {
+    const noAge = await postJson(port, '/signup', {
       body: { email: 'new@example.com', password: 'GoodPass12', ageConfirmed: false },
     });
     assert.equal(noAge.status, 400);
@@ -265,7 +272,8 @@ test('auth adapter talks to mocked Supabase and waitlist RPC stays on the server
       body: { product: 'dating-app' },
     });
     assert.equal(wait.status, 200);
-    assert.equal(wait.json().status, 'added');
+    assert.equal(wait.json().already, false);
+    assert.equal(wait.json().ok, true);
     assert.equal(calls.filter((c) => c.url.includes('join_waitlist')).length, browserRpc + 1);
     assert.doesNotMatch(cookieHeader(wait.headers['set-cookie']), /da_waitlist=dating-app/);
 
@@ -273,7 +281,10 @@ test('auth adapter talks to mocked Supabase and waitlist RPC stays on the server
       cookie: mergeCookies(sessionCookie, cookieHeader(wait.headers['set-cookie'])),
       body: { product: 'dating-app' },
     });
-    assert.equal(again.json().status, 'already_on_list');
+    assert.equal(again.status, 200);
+    assert.equal(again.json().ok, true);
+    assert.equal(again.json().already, true);
+    assert.deepEqual(Object.keys(again.json()).sort(), Object.keys(wait.json()).sort());
 
     const anonWait = await postJson(port, '/waitlist', { body: { product: 'dating-app' } });
     assert.equal(anonWait.status, 401);
@@ -307,9 +318,11 @@ function publicSiteFiles() {
     '../public/check-email.html',
     '../public/verify-email.html',
     '../public/waitlist-confirmed.html',
+    '../public/auth-confirm.html',
     '../public/account.html',
     '../public/privacy.html',
     '../public/terms.html',
+    '../public/contact.html',
     '../public/copy.json',
     '../public/js/front.js',
     '../public/js/auth-page.js',
@@ -389,7 +402,7 @@ test('POST /waitlist covers new, already-on-list, and error cases', async () => 
     rpcMode = 'added';
     const added = await postJson(port, '/waitlist', { cookie, body: { product: 'dating-app' } });
     assert.equal(added.status, 200);
-    assert.equal(added.json().status, 'added');
+    assert.equal(added.json().already, false);
 
     rpcMode = 'already_on_list';
     const already = await postJson(port, '/waitlist', {
@@ -397,7 +410,8 @@ test('POST /waitlist covers new, already-on-list, and error cases', async () => 
       body: { product: 'dating-app' },
     });
     assert.equal(already.status, 200);
-    assert.equal(already.json().status, 'already_on_list');
+    assert.equal(already.json().already, true);
+    assert.deepEqual(Object.keys(already.json()).sort(), Object.keys(added.json()).sort());
 
     rpcMode = 'error';
     const failed = await postJson(port, '/waitlist', { cookie, body: { product: 'dating-app' } });
@@ -433,11 +447,15 @@ test('waitlist confirmed states, signed-out redirects, and account delete honest
   process.env.SUPABASE_URL = `http://127.0.0.1:${mockPort}`;
   process.env.SUPABASE_ANON_KEY = 'anon-test';
   delete process.env.ACCOUNT_DELETE_URL;
+  resetJoinedUsers();
   delete require.cache[require.resolve('../src/server')];
   const { server } = require('../src/server');
   const port = await listen(server);
   try {
-    for (const route of ['/app', '/account', '/waitlist/confirmed']) {
+    const app = await request(port, { path: '/app' });
+    assert.equal(app.status, 302);
+    assert.equal(app.headers.location, '/');
+    for (const route of ['/account', '/waitlist/confirmed', '/waitlist/confirmed?state=already']) {
       const res = await request(port, { path: route });
       assert.equal(res.status, 302, route);
       assert.match(res.headers.location, /\/signin/);
@@ -448,13 +466,15 @@ test('waitlist confirmed states, signed-out redirects, and account delete honest
     });
     const cookie = cookieHeader(signin.headers['set-cookie']);
 
-    const confirmed = await request(port, { path: '/waitlist/confirmed?product=dating-app', cookie });
+    const confirmed = await request(port, { path: '/waitlist/confirmed?product=dating-app&state=already', cookie });
     assert.equal(confirmed.status, 200);
+    assert.match(confirmed.text, /Join the waitlist/);
     assert.match(confirmed.text, /You’re on the list for the dating app/);
     assert.match(confirmed.text, /You’re already on the list for the dating app/);
     assert.doesNotMatch(confirmed.text, /email you|we'll email/i);
-    assert.match(confirmed.text, /data-wl-new/);
-    assert.match(confirmed.text, /data-wl-already/);
+    assert.match(confirmed.text, /<div data-wl-join>/);
+    assert.match(confirmed.text, /data-wl-new hidden/);
+    assert.match(confirmed.text, /data-wl-already hidden/);
 
     const account = await request(port, { path: '/account', cookie });
     assert.equal(account.status, 200);
@@ -595,9 +615,9 @@ test('a second account does not inherit the first account waitlist state', async
     });
     const firstCookie = cookieHeader(first.headers['set-cookie']);
     const firstJoin = await postJson(port, '/waitlist', { cookie: firstCookie, body: { product: 'dating-app' } });
-    assert.equal(firstJoin.json().status, 'added');
+    assert.equal(firstJoin.json().already, false);
     const firstAgain = await postJson(port, '/waitlist', { cookie: firstCookie, body: { product: 'dating-app' } });
-    assert.equal(firstAgain.json().status, 'already_on_list');
+    assert.equal(firstAgain.json().already, true);
 
     const second = await postJson(port, '/auth/signin', {
       body: { email: 'second@example.com', password: 'GoodPass12' },
@@ -605,7 +625,7 @@ test('a second account does not inherit the first account waitlist state', async
     const secondCookie = mergeCookies(cookieHeader(second.headers['set-cookie']), 'da_waitlist=dating-app');
     const secondJoin = await postJson(port, '/waitlist', { cookie: secondCookie, body: { product: 'dating-app' } });
     assert.equal(secondJoin.status, 200);
-    assert.equal(secondJoin.json().status, 'added');
+    assert.equal(secondJoin.json().already, false);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await new Promise((resolve) => mock.close(resolve));
@@ -621,6 +641,7 @@ test('new public files do not mention retired tags or brand names', () => {
     '../public/signup.html',
     '../public/privacy.html',
     '../public/terms.html',
+    '../public/contact.html',
     '../public/waitlist-confirmed.html',
     '../public/account.html',
     '../public/copy.json',

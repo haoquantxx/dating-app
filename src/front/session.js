@@ -34,7 +34,7 @@ function sessionCookies({ accessToken, refreshToken }) {
   return [
     serializeCookie(ACCESS_COOKIE, accessToken || '', { maxAge: 60 * 60 }),
     serializeCookie(REFRESH_COOKIE, refreshToken || '', { maxAge: 60 * 60 * 24 * 30 }),
-    serializeCookie(WAITLIST_COOKIE, '', { clear: true }),
+    clearWaitlistCookie(),
   ];
 }
 
@@ -42,7 +42,7 @@ function clearSessionCookies() {
   return [
     serializeCookie(ACCESS_COOKIE, '', { clear: true }),
     serializeCookie(REFRESH_COOKIE, '', { clear: true }),
-    serializeCookie(WAITLIST_COOKIE, '', { clear: true }),
+    clearWaitlistCookie(),
   ];
 }
 

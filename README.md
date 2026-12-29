@@ -20,4 +20,4 @@ npm run worker
 # Run tests:
 npm test
 ```
-Open `http://127.0.0.1:8791/dashboard.html`.
+Open `http://127.0.0.1:8791/`.

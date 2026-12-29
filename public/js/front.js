@@ -82,4 +82,14 @@
     pwToggle.setAttribute('aria-pressed', showing ? 'false' : 'true');
     pwToggle.textContent = showing ? 'Show' : 'Hide';
   });
+
+  document.addEventListener('click', async (event) => {
+    const signOut = event.target.closest('[data-sign-out]');
+    if (!signOut) return;
+    event.preventDefault();
+    const headers = await window.datingAppCsrf.headers();
+    const body = await window.datingAppCsrf.body({});
+    await fetch('/auth/signout', { method: 'POST', headers, body: JSON.stringify(body) });
+    window.location.href = '/';
+  });
 })();

@@ -1,18 +1,28 @@
 'use strict';
 
 const PRODUCT = 'dating-app';
-const joinedUsers = new Set();
+const joinRecords = new Map();
+const hits = new Map();
 
-function rememberJoin(userId) {
-  if (userId) joinedUsers.add(String(userId));
+function rememberJoin(userId, already = false) {
+  if (!userId) return;
+  const key = String(userId);
+  const prev = joinRecords.get(key);
+  joinRecords.set(key, { already: Boolean(already || prev) });
+}
+
+function joinRecord(userId) {
+  if (!userId) return null;
+  return joinRecords.get(String(userId)) || null;
 }
 
 function alreadyJoined(userId) {
-  return Boolean(userId) && joinedUsers.has(String(userId));
+  return Boolean(joinRecord(userId));
 }
 
 function resetJoinedUsers() {
-  joinedUsers.clear();
+  joinRecords.clear();
+  hits.clear();
 }
 
 function createWaitlistClient({
@@ -64,28 +74,42 @@ function createWaitlistClient({
         data,
       };
     }
-    const status = data && typeof data === 'object' && data.status === 'already_on_list'
-      ? 'already_on_list'
-      : 'added';
-    return { ok: true, configured: true, status: 200, waitlistStatus: status, data };
+    const already = Boolean(data && typeof data === 'object' && data.status === 'already_on_list');
+    return { ok: true, configured: true, status: 200, already, data };
   }
 
   return { configured, joinWaitlist };
 }
 
-const hits = new Map();
-
-function rateLimit(ip, { limit = Number(process.env.WAITLIST_RATE_LIMIT || 5), windowMs = Number(process.env.WAITLIST_RATE_WINDOW_MS || 900000) } = {}) {
+function rateLimit(key, {
+  limit = Number(process.env.WAITLIST_RATE_LIMIT || 5),
+  windowMs = Number(process.env.WAITLIST_RATE_WINDOW_MS || 900000),
+} = {}) {
   const now = Date.now();
-  const row = hits.get(ip) || [];
+  const row = hits.get(key) || [];
   const recent = row.filter((ts) => now - ts < windowMs);
   if (recent.length >= limit) {
-    hits.set(ip, recent);
+    hits.set(key, recent);
     return false;
   }
   recent.push(now);
-  hits.set(ip, recent);
+  hits.set(key, recent);
   return true;
 }
 
-module.exports = { createWaitlistClient, rateLimit, PRODUCT, rememberJoin, alreadyJoined, resetJoinedUsers };
+function allowWaitlistAttempt({ ip, userId }) {
+  if (!rateLimit(`ip:${ip || 'local'}`)) return false;
+  if (userId && !rateLimit(`user:${userId}`)) return false;
+  return true;
+}
+
+module.exports = {
+  createWaitlistClient,
+  rateLimit,
+  allowWaitlistAttempt,
+  PRODUCT,
+  rememberJoin,
+  joinRecord,
+  alreadyJoined,
+  resetJoinedUsers,
+};

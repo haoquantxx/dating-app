@@ -8,13 +8,24 @@
   <link rel="stylesheet" href="/css/shared.css">
 </head>
 <body>
-  <main class="container legal-main">
-    <a class="brand-lockup" href="/">
-      <img class="brand-lockup-img logo-light" src="/assets/logos/lockup-light.svg" alt="dating app">
-    </a>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-lockup" href="/" aria-label="dating app home">
+        <img class="brand-lockup-img logo-light" src="/assets/logos/lockup-light.svg" alt="dating app">
+        <img class="brand-lockup-img logo-dark" src="/assets/logos/lockup-dark.svg" alt="dating app">
+      </a>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
+        <!-- AUTH_LINKS -->
+      </div>
+    </div>
+  </header>
+  <main id="main" class="container legal-main">
     <h1>Terms</h1>
     <p>This terms page is being finalised. The dating app is 18+ only.</p>
     <p><a href="/">Back to dating app</a></p>
   </main>
+  <script src="/js/front.js" defer></script>
 </body>
 </html>

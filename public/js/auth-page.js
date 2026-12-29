@@ -3,6 +3,8 @@
   const alertBox = document.querySelector('[data-form-alert]');
   const cfg = await fetch('/api/public-config').then((r) => r.json()).catch(() => ({ authConfigured: false }));
   if (!cfg.authConfigured && closed) closed.hidden = false;
+  const params = new URLSearchParams(window.location.search);
+  const waitlistIntent = params.get('intent') === 'waitlist';
 
   function showError(message) {
     if (!alertBox) return;
@@ -10,8 +12,20 @@
     alertBox.textContent = message;
   }
 
-  function goToWaitlist() {
-    window.location.href = '/waitlist/confirmed?product=dating-app';
+  function afterSignIn() {
+    window.location.href = waitlistIntent
+      ? '/waitlist/confirmed?product=dating-app&intent=waitlist'
+      : '/account';
+  }
+
+  function afterSignUp(signedIn) {
+    if (!signedIn) {
+      window.location.href = '/check-email?flow=signup';
+      return;
+    }
+    window.location.href = waitlistIntent
+      ? '/waitlist/confirmed?product=dating-app&intent=waitlist'
+      : '/account';
   }
 
   async function postJson(url, payload) {
@@ -30,7 +44,7 @@
       const res = await postJson('/auth/signin', { email, password });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return showError(data.error || "Email or password didn't match. Check both and try again, or reset your password.");
-      goToWaitlist();
+      afterSignIn();
     });
   }
 
@@ -43,11 +57,10 @@
       const password = document.getElementById('signup-pw').value;
       const ageConfirmed = document.getElementById('signup-age').checked;
       if (!ageConfirmed) return showError('Confirm that you are 18 or older.');
-      const res = await postJson('/auth/signup', { email, password, ageConfirmed });
+      const res = await postJson('/signup', { email, password, ageConfirmed, intent: waitlistIntent ? 'waitlist' : '' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return showError(data.error || 'Could not create the account.');
-      if (data.signedIn) return goToWaitlist();
-      window.location.href = '/check-email?flow=signup';
+      afterSignUp(Boolean(data.signedIn));
     });
   }
 
@@ -68,8 +81,7 @@
       event.preventDefault();
       if (!cfg.authConfigured) return showError("Sign-in isn't open yet.");
       const password = document.getElementById('reset-pw').value;
-      const token = new URLSearchParams(window.location.search).get('token') || '';
-      const res = await postJson('/auth/reset', { password, token });
+      const res = await postJson('/auth/reset', { password });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return showError(data.error || 'This link has expired.');
       window.location.href = '/signin?product=dating-app&intent=waitlist';

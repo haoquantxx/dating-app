@@ -8,30 +8,40 @@
   const emailEl = document.querySelector('[data-user-email]');
   if (emailEl) emailEl.textContent = session.user.email;
 
-  const headers = await window.datingAppCsrf.headers();
-  const body = await window.datingAppCsrf.body({ product: 'dating-app' });
-  const res = await fetch('/waitlist', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (alertBox) {
-      alertBox.hidden = false;
-      alertBox.textContent = data.error || 'Waitlist is not open yet.';
-    }
-    document.querySelector('[data-wl-new]').hidden = true;
+  function showState(data) {
+    const onList = data && data.onList === true;
+    const already = onList && data.already === true;
+    document.querySelector('[data-wl-join]').hidden = onList;
+    document.querySelector('[data-wl-new]').hidden = !onList || already;
+    document.querySelector('[data-wl-already]').hidden = !already;
+  }
+
+  function showError(message) {
+    if (!alertBox) return;
+    alertBox.hidden = false;
+    alertBox.textContent = message;
+  }
+
+  const status = await fetch('/waitlist/status').then((r) => r.json()).catch(() => null);
+  if (!status || status.ok !== true) {
+    showError((status && status.error) || 'Waitlist is not open yet.');
     return;
   }
-  const already = data.status === 'already_on_list';
-  document.querySelector('[data-wl-new]').hidden = already;
-  document.querySelector('[data-wl-already]').hidden = !already;
+  showState(status);
 
-  document.querySelector('[data-sign-out]')?.addEventListener('click', async () => {
-    const outHeaders = await window.datingAppCsrf.headers();
-    const outBody = await window.datingAppCsrf.body({});
-    await fetch('/auth/signout', { method: 'POST', headers: outHeaders, body: JSON.stringify(outBody) });
-    window.location.href = '/';
+  document.querySelector('[data-wl-join-btn]')?.addEventListener('click', async () => {
+    const headers = await window.datingAppCsrf.headers();
+    const body = await window.datingAppCsrf.body({ product: 'dating-app' });
+    const res = await fetch('/waitlist', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showError(data.error || 'Waitlist is not open yet.');
+      return;
+    }
+    showState({ ok: true, onList: true, already: data.already === true });
   });
 })();

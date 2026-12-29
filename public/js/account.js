@@ -27,16 +27,6 @@
       }
       return;
     }
-    const outHeaders = await window.datingAppCsrf.headers();
-    const outBody = await window.datingAppCsrf.body({});
-    await fetch('/auth/signout', { method: 'POST', headers: outHeaders, body: JSON.stringify(outBody) });
-    window.location.href = '/';
-  });
-
-  document.querySelector('[data-sign-out]')?.addEventListener('click', async () => {
-    const headers = await window.datingAppCsrf.headers();
-    const body = await window.datingAppCsrf.body({});
-    await fetch('/auth/signout', { method: 'POST', headers, body: JSON.stringify(body) });
     window.location.href = '/';
   });
 })();

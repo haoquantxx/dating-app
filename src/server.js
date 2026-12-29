@@ -8,9 +8,10 @@ loadEnv();
 
 const { sendJson } = require('./lib/http');
 const api = require('./api/routes');
-const { handleFrontApi, currentUser, billingEnabled } = require('./front/http');
-const { issueCsrfToken } = require('./front/csrf');
+const { handleFrontApi, handleConfirm, currentUser, billingEnabled } = require('./front/http');
+const { issueCsrfToken, rejectCsrf } = require('./front/csrf');
 const { clearWaitlistCookie } = require('./front/session');
+const { joinRecord } = require('./front/waitlist');
 
 const PUBLIC = path.resolve(__dirname, '../public');
 const MIME = {
@@ -37,10 +38,10 @@ const PAGE_ROUTES = {
   '/account': 'account.html',
   '/privacy': 'privacy.html',
   '/terms': 'terms.html',
+  '/contact': 'contact.html',
 };
 
 const STATIC_ALLOW = new Set([
-  'dashboard.html',
   'copy.json',
   'favicon.ico',
   'css/landing.css',
@@ -49,8 +50,6 @@ const STATIC_ALLOW = new Set([
   'css/shared.css',
   'css/tokens.css',
   'js/landing.js',
-  'js/dashboard.js',
-  'js/dashboard-billing.js',
   'js/auth-ui.js',
   'js/front.js',
   'js/auth-page.js',
@@ -66,9 +65,52 @@ function isAllowedStatic(rel) {
   return false;
 }
 
-function redirect(res, location) {
-  res.writeHead(302, { location, 'cache-control': 'no-store' });
+function isAppOrDashboard(pathname) {
+  return pathname === '/app'
+    || pathname.startsWith('/app/')
+    || pathname === '/dashboard'
+    || pathname === '/dashboard.html'
+    || pathname.startsWith('/dashboard/');
+}
+
+function redirect(res, location, cookies = []) {
+  const headers = { location, 'cache-control': 'no-store' };
+  if (cookies.length) headers['set-cookie'] = cookies;
+  res.writeHead(302, headers);
   res.end();
+}
+
+function guestAuthLinks() {
+  return [
+    '<a class="btn btn-ghost" href="/signin?product=dating-app&amp;intent=waitlist">Sign in</a>',
+    '<a class="btn btn-primary" href="/signup?product=dating-app&amp;intent=waitlist">Create account</a>',
+  ].join('\n        ');
+}
+
+function userAuthLinks() {
+  return [
+    '<a class="btn btn-ghost" href="/account">Account</a>',
+    '<button class="btn" type="button" data-sign-out>Sign out</button>',
+  ].join('\n        ');
+}
+
+function applyAuthLinks(html, user) {
+  const links = user ? userAuthLinks() : guestAuthLinks();
+  if (html.includes('<!-- AUTH_LINKS -->')) {
+    return html.replaceAll('<!-- AUTH_LINKS -->', links);
+  }
+  return html;
+}
+
+function applyWaitlistState(html, user) {
+  if (!html.includes('data-wl-join')) return html;
+  const record = user ? joinRecord(user.id) : null;
+  const onList = Boolean(record);
+  const already = Boolean(record && record.already);
+  let next = html.replace('<div data-wl-join>', onList ? '<div data-wl-join hidden>' : '<div data-wl-join>');
+  next = next.replace('<div data-wl-new hidden>', onList && !already ? '<div data-wl-new>' : '<div data-wl-new hidden>');
+  next = next.replace('<div data-wl-already hidden>', already ? '<div data-wl-already>' : '<div data-wl-already hidden>');
+  return next;
 }
 
 async function sendFile(res, rel, extraHeaders = {}) {
@@ -85,10 +127,13 @@ async function sendFile(res, rel, extraHeaders = {}) {
 async function sendPage(req, res, rel) {
   let html = await fs.promises.readFile(path.join(PUBLIC, rel), 'utf8');
   const csrf = issueCsrfToken(req);
+  const { user, cookies: userCookies } = await currentUser(req);
+  html = applyAuthLinks(html, user);
+  html = applyWaitlistState(html, user);
   if (html.includes('</head>')) {
     html = html.replace('</head>', `  <meta name="csrf-token" content="${csrf.token}">\n</head>`);
   }
-  const cookies = [clearWaitlistCookie()];
+  const cookies = [clearWaitlistCookie(), ...userCookies];
   if (csrf.cookie) cookies.push(csrf.cookie);
   res.writeHead(200, {
     'content-type': 'text/html; charset=utf-8',
@@ -99,37 +144,27 @@ async function sendPage(req, res, rel) {
   res.end(html);
 }
 
-async function sendDashboardAsset(res, pathname) {
-  if (pathname === '/js/dashboard-billing.js') {
-    if (!billingEnabled()) return sendJson(res, 404, { error: 'Not found.' });
-    return sendFile(res, 'js/dashboard-billing.js');
-  }
-  if (pathname === '/js/dashboard.js') {
-    return sendFile(res, 'js/dashboard.js');
-  }
-  let html = await fs.promises.readFile(path.join(PUBLIC, 'dashboard.html'), 'utf8');
-  if (billingEnabled()) {
-    const billingHtml = await fs.promises.readFile(path.join(PUBLIC, 'dashboard-billing.html'), 'utf8');
-    html = html.replace('<!-- BILLING_SLOT -->', billingHtml);
-    html = html.replace('</body>', '  <script src="/js/dashboard-billing.js" defer></script>\n</body>');
-  } else {
-    html = html.replace('<!-- BILLING_SLOT -->', '');
-  }
-  res.writeHead(200, {
-    'content-type': 'text/html; charset=utf-8',
-    'x-content-type-options': 'nosniff',
-    'cache-control': 'no-cache',
-  });
-  res.end(html);
+function guardApiPost(req, res) {
+  if (req.method !== 'POST') return false;
+  const rejected = rejectCsrf(req, {});
+  if (!rejected) return false;
+  sendJson(res, rejected.status, { error: rejected.error });
+  return true;
 }
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1:8791'}`);
 
+    if (url.pathname === '/auth/confirm' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return await handleConfirm(req, res, url);
+    }
+
     if (
       url.pathname.startsWith('/auth/')
+      || (url.pathname === '/signup' && req.method === 'POST')
       || url.pathname === '/waitlist'
+      || url.pathname === '/waitlist/status'
       || url.pathname === '/account/delete'
       || url.pathname === '/api/public-config'
       || url.pathname === '/auth/csrf'
@@ -139,26 +174,36 @@ const server = http.createServer(async (req, res) => {
       if (handled !== false) return;
     }
 
+    if (url.pathname.startsWith('/api/billing/') && !billingEnabled()) {
+      return sendJson(res, 404, { error: 'Not found.' });
+    }
+
     if (url.pathname.startsWith('/api/')) {
+      const stripeWebhook = url.pathname === '/api/billing/webhook' && billingEnabled();
+      if (!stripeWebhook && guardApiPost(req, res)) return;
       return await api.handle(req, res, url);
     }
 
-    if (url.pathname === '/app') {
-      const { user } = await currentUser(req);
-      if (!user) return redirect(res, '/signin?product=dating-app&intent=waitlist');
-      return redirect(res, '/waitlist/confirmed?product=dating-app');
+    if (isAppOrDashboard(url.pathname)) {
+      const { user, cookies } = await currentUser(req);
+      if (!user) return redirect(res, '/', cookies);
+      return redirect(res, '/waitlist/confirmed?product=dating-app', cookies);
+    }
+
+    if (
+      url.pathname === '/js/dashboard.js'
+      || url.pathname === '/js/dashboard-billing.js'
+      || url.pathname === '/dashboard-billing.html'
+    ) {
+      return sendJson(res, 404, { error: 'Not found.' });
     }
 
     if (url.pathname === '/waitlist/confirmed' || url.pathname === '/account') {
-      const { user } = await currentUser(req);
-      if (!user) return redirect(res, '/signin?product=dating-app&intent=waitlist');
+      const { user, cookies } = await currentUser(req);
+      if (!user) return redirect(res, '/signin?product=dating-app&intent=waitlist', cookies);
     }
 
-    if (url.pathname === '/dashboard.html' || url.pathname === '/js/dashboard.js' || url.pathname === '/js/dashboard-billing.js') {
-      return await sendDashboardAsset(res, url.pathname);
-    }
-
-    if (PAGE_ROUTES[url.pathname]) {
+    if (PAGE_ROUTES[url.pathname] && (req.method === 'GET' || req.method === 'HEAD')) {
       return await sendPage(req, res, PAGE_ROUTES[url.pathname]);
     }
 

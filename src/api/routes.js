@@ -164,6 +164,9 @@ async function handle(req, res, url) {
   }
 
   if (route === 'POST /api/billing/webhook') {
+    if (String(process.env.BILLING_ENABLED || '0') !== '1') {
+      return sendJson(res, 404, { error: 'Billing is not enabled.' });
+    }
     const raw = (await readBody(req, 1_000_000)).toString('utf8');
     return sendJson(res, 200, await billing.handleWebhook(raw, req.headers['stripe-signature']));
   }

@@ -16,7 +16,7 @@
       </a>
       <div class="header-actions">
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
-        <a class="btn btn-ghost" href="/account">Account</a>
+        <!-- AUTH_LINKS -->
         <a class="btn" href="/">Back to home</a>
       </div>
     </div>
@@ -24,7 +24,12 @@
   <main id="main" class="auth-main">
     <section class="auth-card">
       <div class="alert alert-error" data-form-alert role="alert" hidden></div>
-      <div data-wl-new>
+      <div data-wl-join>
+        <h1 class="auth-title">Join the dating app waitlist</h1>
+        <p class="auth-sub">You are signed in. Join the waitlist when you are ready.</p>
+        <button class="btn btn-primary btn-full" type="button" data-wl-join-btn>Join the waitlist</button>
+      </div>
+      <div data-wl-new hidden>
         <h1 class="auth-title">You’re on the list for the dating app.</h1>
       </div>
       <div data-wl-already hidden>
