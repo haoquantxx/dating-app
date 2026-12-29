@@ -196,7 +196,7 @@ test('worker.runOnce() processes queued vibe & safety review jobs', async () => 
   assert.equal(outcome.result.photoAltered, false);
 });
 
-test('Architecture Rule #2, Supabase RLS, and MutualGrid dashboard UI are enforced', () => {
+test('Architecture Rule #2, Supabase RLS, and dating app dashboard UI are enforced', () => {
   const routes = fs.readFileSync(path.resolve(__dirname, '../src/api/routes.js'), 'utf8');
   assert.doesNotMatch(routes, /\.\.\/db\//);
 

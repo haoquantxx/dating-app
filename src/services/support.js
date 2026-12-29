@@ -34,7 +34,7 @@ async function askSupport({ message, provider } = {}) {
   if (!clean) throw Object.assign(new Error('Please enter a message.'), { status: 400 });
 
   const system = [
-    'You are the MutualGrid Dating App Support Assistant.',
+    'You are the dating app Support Assistant.',
     'Explain clearly in 2-4 sentences how reciprocal visibility works (if you exclude someone, they cannot see or message you either),',
     'how the default grid sorts by compatibility instead of online-now, how time-boxed Available Now works reciprocally,',
     'why Likes are always shown free, how semantic music-taste matching and opt-in non-altering photo vibe matching work, and how permanent blocking protects safety.',
@@ -46,7 +46,7 @@ async function askSupport({ message, provider } = {}) {
   return {
     provider: 'fallback',
     reply:
-      'MutualGrid enforces two-way reciprocal visibility: anyone outside your age, distance, or intent filters cannot see or message you either. The grid sorts by compatibility (including semantic music taste and optional non-altering photo vibes), Likes are always free, and "Available now" is an opt-in, auto-expiring filter rather than mandatory pressure.',
+      'The dating app enforces two-way reciprocal visibility: anyone outside your age, distance, or intent filters cannot see or message you either. The grid sorts by compatibility (including semantic music taste and optional non-altering photo vibes), Likes are always free, and "Available now" is an opt-in, auto-expiring filter rather than mandatory pressure.',
   };
 }
 

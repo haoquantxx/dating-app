@@ -1,4 +1,4 @@
-# Changelog — MutualGrid (`dating-app`)
+# Changelog — dating app (`dating-app`)
 
 ## Unreleased
 - Removed a retired consent-gated visibility tag, its related consent UI, seed data, and privacy-page wording, pending legal review. Leftover values for that retired tag are ignored and stripped. Other consent-gated pools (sober-lifestyle, ENM/polyamory) are unchanged.

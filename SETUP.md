@@ -1,4 +1,4 @@
-# Setup Guide — MutualGrid (`dating-app`)
+# Setup Guide — dating app (`dating-app`)
 
 1. Ensure Node.js 20+ is installed (zero external npm packages required).
 2. Copy `.env.example` to `.env` (already symlinked to the shared workspace `.env`) and optionally fill in `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, and `GEMINI_API_KEY`.

@@ -1,4 +1,4 @@
-# Database Schema — MutualGrid (`dating-app`)
+# Database Schema — dating app (`dating-app`)
 
 Defined in `supabase/schema.sql`. Every table has BOTH `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` enabled:
 - `public.profiles` — user profile, reciprocal preferences JSON, music tracks, vibe tags, quiet mode, time-boxed `available_until`, and consent-gated `opt_in_tags`.

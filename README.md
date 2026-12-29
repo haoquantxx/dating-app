@@ -1,4 +1,4 @@
-# MutualGrid (`dating-app`)
+# dating app (`dating-app`)
 
 **Reciprocal visibility on a compatibility-sorted dating grid — zero swipe fatigue, zero mandatory "online now" pressure, and free likes.**
 
@@ -20,4 +20,4 @@ npm run worker
 # Run tests:
 npm test
 ```
-Open `http://127.0.0.1:8791/dashboard.html`.
+Open `http://127.0.0.1:8791/`.

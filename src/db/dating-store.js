@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Local JSON State Store for MutualGrid (src/db/dating-store.js).
+ * Local JSON State Store for the dating app (src/db/dating-store.js).
  * Provides realistic seeded profiles + persistent likes, blocks, message requests, and chats.
  */
 

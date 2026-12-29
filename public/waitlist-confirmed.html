@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-product="dating-app" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waitlist — dating app</title>
+  <link rel="icon" href="/assets/logos/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/shared.css">
+</head>
+<body class="auth-page">
+  <header class="auth-header">
+    <div class="container auth-header-inner">
+      <a class="brand-lockup" href="/" aria-label="Back to dating app home">
+        <img class="brand-lockup-img logo-light" src="/assets/logos/lockup-light.svg" alt="dating app">
+        <img class="brand-lockup-img logo-dark" src="/assets/logos/lockup-dark.svg" alt="dating app">
+      </a>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
+        <!-- AUTH_LINKS -->
+        <a class="btn" href="/">Back to home</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="auth-main">
+    <section class="auth-card">
+      <div class="alert alert-error" data-form-alert role="alert" hidden></div>
+      <div data-wl-join>
+        <h1 class="auth-title">Join the dating app waitlist</h1>
+        <p class="auth-sub">You are signed in. Join the waitlist when you are ready.</p>
+        <button class="btn btn-primary btn-full" type="button" data-wl-join-btn>Join the waitlist</button>
+      </div>
+      <div data-wl-new hidden>
+        <h1 class="auth-title">You’re on the list for the dating app.</h1>
+      </div>
+      <div data-wl-already hidden>
+        <h1 class="auth-title">You’re already on the list for the dating app.</h1>
+      </div>
+      <p class="account-email" data-user-email></p>
+      <div class="form-stack">
+        <a class="btn btn-primary btn-full" href="/"><span>Back to dating app</span></a>
+        <button class="btn btn-full" type="button" data-sign-out>Sign out</button>
+      </div>
+    </section>
+  </main>
+  <script src="/js/front.js" defer></script>
+  <script src="/js/waitlist-confirmed.js" defer></script>
+</body>
+</html>

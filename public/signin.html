@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-product="dating-app" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — dating app</title>
+  <link rel="icon" href="/assets/logos/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/shared.css">
+</head>
+<body class="auth-page">
+  <a class="skip-link" href="#main">Skip to form</a>
+  <header class="auth-header">
+    <div class="container auth-header-inner">
+      <a class="brand-lockup" href="/" aria-label="Back to dating app home">
+        <img class="brand-lockup-img logo-light" src="/assets/logos/lockup-light.svg" alt="dating app">
+        <img class="brand-lockup-img logo-dark" src="/assets/logos/lockup-dark.svg" alt="dating app">
+      </a>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
+        <!-- AUTH_LINKS -->
+        <a class="btn" href="/">Back to home</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="auth-main">
+    <section class="auth-card" aria-labelledby="signin-title">
+      <h1 id="signin-title" class="auth-title">Sign in</h1>
+      <p class="auth-sub">Sign in to join the dating app waitlist.</p>
+      <div class="alert alert-error" data-form-alert role="alert" hidden></div>
+      <p class="alert alert-review" data-auth-closed hidden>Sign-in isn't open yet.</p>
+      <form class="form-stack" id="signin-form" novalidate>
+        <div class="field">
+          <label for="signin-email">Email</label>
+          <input id="signin-email" class="input" type="email" name="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <div class="field-label-row">
+            <label for="signin-pw">Password</label>
+            <a class="field-link" href="/forgot-password">Forgot password?</a>
+          </div>
+          <div class="input-wrap">
+            <input id="signin-pw" class="input input-has-toggle" type="password" name="password" autocomplete="current-password" required>
+            <button class="pw-toggle" type="button" data-pw-toggle="signin-pw" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" type="submit">Sign in</button>
+      </form>
+      <div class="oauth-slot" data-oauth-slot></div>
+      <div class="auth-footer-note">New here? <a href="/signup?product=dating-app&amp;intent=waitlist">Create a free account</a></div>
+    </section>
+  </main>
+  <script src="/js/front.js" defer></script>
+  <script src="/js/auth-page.js" defer></script>
+</body>
+</html>
