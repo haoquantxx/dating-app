@@ -1,10 +1,10 @@
 {
   "productName": "dating app",
   "productSlug": "dating-app",
-  "metaTitle": "Dating app: a dating grid where you only see who sees you",
-  "metaDescription": "A dating grid in development, sorted by mutual compatibility, not who's online. Two-way filters and message requests. Join the waitlist.",
+  "metaTitle": "Dating app: a dating grid where you'll only see who sees you",
+  "metaDescription": "A dating grid in development, that will be sorted by mutual compatibility, not who's online. Two-way filters and message requests. Join the waitlist.",
   "heroTitle": "If you can see them, they can see you.",
-  "heroSub": "A dating grid sorted by mutual compatibility. If your filters hide someone, you're hidden from them too.",
+  "heroSub": "A dating grid that will be sorted by mutual compatibility. If your filters hide someone, you'll be hidden from them too.",
   "ctaPrimary": "Join the waitlist",
   "ctaSecondary": "How it will work",
   "waitlistLine": "Creating a free account adds you to the dating app waitlist.",
@@ -20,11 +20,11 @@
     },
     {
       "title": "Browse a grid sorted by fit",
-      "body": "The grid is sorted by mutual compatibility and recent activity, never by who's online. Each card tells you why you're seeing that person."
+      "body": "The grid will be sorted by mutual compatibility and recent activity, never by who's online. Each card will tell you why you'll see that person."
     },
     {
       "title": "Connect by request",
-      "body": "Send a like, or a message request the other person accepts or declines. Only people who pass your filters, and whose filters you pass, can reach you."
+      "body": "Send a like, or a message request the other person will accept or decline. Only people who will pass your filters, and whose filters you will pass, will be able to reach you."
     }
   ],
   "trustTitle": "What's built, and why it matters",
@@ -32,15 +32,15 @@
   "trust": [
     {
       "title": "Two-way visibility",
-      "body": "If your filters exclude someone, they can't see you either. Blocking works both ways and is permanent."
+      "body": "If your filters exclude someone, they won't see you either. Blocking will work both ways and will be permanent."
     },
     {
       "title": "No pressure to be online",
-      "body": "The grid isn't sorted by who's online."
+      "body": "The grid won't be sorted by who's online."
     },
     {
-      "title": "You see why",
-      "body": "Every card explains why that person appears."
+      "title": "You'll see why",
+      "body": "Every card will explain why that person appears."
     }
   ],
   "faqTitle": "Frequently asked questions",
@@ -51,15 +51,15 @@
     },
     {
       "q": "How will the grid be sorted?",
-      "a": "By mutual compatibility and recent activity, never by who's online right now. Compatibility includes what you're both looking for and music taste, plus photo vibe if you both opt in."
+      "a": "By mutual compatibility and recent activity, never by who's online right now. Compatibility will include what you're both looking for and music taste, plus photo vibe if you both opt in."
     },
     {
       "q": "Who will be able to see my profile?",
-      "a": "Only people who pass your filters and whose filters you pass. If your filters exclude someone, you disappear from their grid too. Quiet Mode hides you from everyone while you browse."
+      "a": "Only people who will pass your filters and whose filters you will pass. If your filters exclude someone, you'll disappear from their grid too. Quiet Mode will hide you from everyone while you browse."
     },
     {
       "q": "Will anyone be able to message me?",
-      "a": "A first message is a message request that you accept or decline. People outside your mutual filters can't open a chat with you."
+      "a": "A first message will be a message request that you will accept or decline. People outside your mutual filters won't be able to open a chat with you."
     }
   ],
   "comingSoonTitle": "On the way for dating app",
@@ -69,7 +69,7 @@
       "body": "with real accounts and a real member pool. The current build runs as a one-user demo."
     },
     {
-      "title": "Music-taste matching that uses the music migrate engine",
+      "title": "Music-taste matching that will use the music migrate engine",
       "body": "Today's taste match is a simpler, separate version."
     },
     {
