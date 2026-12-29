@@ -103,8 +103,11 @@ test('public pages render and keep required plumbing routes', async () => {
     const home = await request(port, { path: '/' });
     assert.match(home.text, /If you can see them, they can see you/);
     assert.match(home.text, /A dating grid that will be sorted by mutual compatibility. If your filters hide someone, you'll be hidden from them too./);
+    assert.match(home.text, /You'll get two-way filters and message requests/);
+    assert.match(home.text, /Why you’re seeing this person/);
+    assert.match(home.text, /Every card explains why that person appears/);
     assert.match(home.text, /Every card will explain why that person appears/);
-    assert.doesNotMatch(home.text, /you're hidden from them too|Every card explains why that person appears/);
+    assert.doesNotMatch(home.text, /you're hidden from them too/);
     assert.match(home.text, /\/signup\?product=dating-app&amp;intent=waitlist/);
     assert.match(home.text, /Sign in/);
     assert.match(home.text, /data-menu-toggle/);

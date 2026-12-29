@@ -2,7 +2,7 @@
   "productName": "dating app",
   "productSlug": "dating-app",
   "metaTitle": "Dating app: a dating grid where you'll only see who sees you",
-  "metaDescription": "A dating grid in development, that will be sorted by mutual compatibility, not who's online. Two-way filters and message requests. Join the waitlist.",
+  "metaDescription": "A dating grid in development, sorted by mutual compatibility, not who's online. You'll get two-way filters and message requests. Join the waitlist.",
   "heroTitle": "If you can see them, they can see you.",
   "heroSub": "A dating grid that will be sorted by mutual compatibility. If your filters hide someone, you'll be hidden from them too.",
   "ctaPrimary": "Join the waitlist",
@@ -20,11 +20,11 @@
     },
     {
       "title": "Browse a grid sorted by fit",
-      "body": "The grid will be sorted by mutual compatibility and recent activity, never by who's online. Each card will tell you why you'll see that person."
+      "body": "The grid will be sorted by mutual compatibility and recent activity, never by who's online. Each card will tell you why you're seeing that person."
     },
     {
       "title": "Connect by request",
-      "body": "Send a like, or a message request the other person will accept or decline. Only people who will pass your filters, and whose filters you will pass, will be able to reach you."
+      "body": "Send a like, or a message request the other person can accept or decline. Only people who pass your filters, and whose filters you pass, will be able to reach you."
     }
   ],
   "trustTitle": "What's built, and why it matters",
@@ -55,11 +55,11 @@
     },
     {
       "q": "Who will be able to see my profile?",
-      "a": "Only people who will pass your filters and whose filters you will pass. If your filters exclude someone, you'll disappear from their grid too. Quiet Mode will hide you from everyone while you browse."
+      "a": "Only people who pass your filters and whose filters you pass. If your filters exclude someone, you'll disappear from their grid too. Quiet Mode will hide you from everyone while you browse."
     },
     {
       "q": "Will anyone be able to message me?",
-      "a": "A first message will be a message request that you will accept or decline. People outside your mutual filters won't be able to open a chat with you."
+      "a": "A first message will be a message request that you can accept or decline. People outside your mutual filters won't be able to open a chat with you."
     }
   ],
   "comingSoonTitle": "On the way for dating app",
