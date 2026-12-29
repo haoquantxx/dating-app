@@ -39,6 +39,24 @@
 
   const menuBtn = document.querySelector('[data-menu-toggle]');
   const nav = document.getElementById('site-nav');
+  const headerActions = document.querySelector('.header-actions');
+  const themeToggle = document.querySelector('[data-theme-toggle]');
+  const compactHeader = window.matchMedia('(max-width: 768px)');
+
+  function placeThemeToggle() {
+    if (!themeToggle || !nav || !headerActions) return;
+    if (compactHeader.matches) {
+      if (themeToggle.parentElement !== nav) nav.appendChild(themeToggle);
+      return;
+    }
+    if (themeToggle.parentElement !== headerActions) {
+      headerActions.insertBefore(themeToggle, menuBtn ? menuBtn.nextSibling : headerActions.firstChild);
+    }
+  }
+  placeThemeToggle();
+  if (compactHeader.addEventListener) compactHeader.addEventListener('change', placeThemeToggle);
+  else compactHeader.addListener(placeThemeToggle);
+
   function setMenu(open) {
     if (!menuBtn || !nav) return;
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');

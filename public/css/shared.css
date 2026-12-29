@@ -1346,8 +1346,23 @@ button { cursor: pointer; }
   }
   .header-nav.is-open { display: flex; }
   .header-nav a { padding: 12px 4px; }
+  .header-nav .theme-toggle {
+    width: 100%;
+    justify-content: flex-start;
+    margin-top: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .header-nav .theme-toggle .theme-toggle-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
   .site-header { position: sticky; }
-  .header-inner { position: relative; flex-wrap: nowrap; }
+  .header-inner { position: relative; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+  .header-actions { gap: 6px; min-width: 0; }
   .section { padding: 52px 0; }
   .hero { padding: 44px 0 56px; }
   .hub-grid { grid-template-columns: 1fr; }
@@ -1355,17 +1370,20 @@ button { cursor: pointer; }
 }
 
 @media (max-width: 540px) {
-  .container { padding: 0 16px; }
-  .header-inner { gap: 8px; flex-wrap: nowrap; }
-  .brand-lockup { gap: 7px; }
-  .brand-lockup-img { height: 20px; max-width: 108px; object-fit: contain; object-position: left center; }
+  .container { padding: 0 12px; }
+  .header-inner, .auth-header-inner { gap: 6px; flex-wrap: nowrap; min-width: 0; }
+  .brand-lockup { gap: 6px; min-width: 0; }
+  .brand-lockup-img { height: 20px; max-width: 96px; object-fit: contain; object-position: left center; }
   .brand-wordmark { font-size: 14px; }
   .brand-mark { width: 22px; height: 22px; }
-  .header-actions { gap: 4px; flex-wrap: nowrap; }
-  .theme-toggle { min-width: 40px; min-height: 40px; padding: 0 10px; }
+  .header-actions { gap: 4px; flex-wrap: nowrap; min-width: 0; }
+  .menu-toggle { min-width: 40px; min-height: 36px; padding: 0 8px; }
+  .theme-toggle { min-width: 36px; min-height: 36px; padding: 0 8px; }
   .theme-toggle .theme-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-  .header-actions .btn { padding: 0 10px; min-height: 36px; font-size: 12.5px; }
+  .header-nav .theme-toggle .theme-toggle-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .header-actions .btn { padding: 0 8px; min-height: 36px; font-size: 12px; }
   .header-actions .btn-ghost { padding: 0 6px; }
+  .auth-header-inner .header-actions a[href="/"] { display: none; }
   .hero-title { font-size: 31px; }
   .hero-cta-row { width: 100%; }
   .hero-cta-row .btn { flex: 1 1 auto; padding: 10px 14px; font-size: 14px; }
