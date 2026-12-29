@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Compatibility Grid — MutualGrid</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar wrap">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </span>
+      <span>mutualgrid</span>
+    </a>
+    <div class="top-actions">
+      <button class="secondary-btn" id="reset-demo-btn" type="button" title="Reset demo profiles, likes, and blocks">Reset Demo</button>
+      <span class="status-pill" id="plan-status-pill">Plan: Free</span>
+      <button class="primary-btn" id="upgrade-pro-btn" type="button">Upgrade Pro</button>
+      <button class="secondary-btn" id="open-bug-modal" type="button">Report Bug</button>
+    </div>
+  </header>
+
+  <main class="workspace wrap">
+    <!-- Left Rail: Reciprocal Visibility & Compatibility Controls -->
+    <aside class="panel">
+      <p class="eyebrow">1. Reciprocal Visibility Controls</p>
+      <h1>Two-Way Filters</h1>
+      <p class="muted">Symmetric by design: anyone excluded by your filters cannot see or message you either.</p>
+
+      <!-- Time-Boxed Reciprocal "Available Now" Filter -->
+      <div class="section-card" id="avail-card">
+        <p class="eyebrow">Opt-In “Available Now” (Time-Boxed)</p>
+        <p class="muted" id="avail-status-text">Off by default — no online dot, no FOMO pressure. Turn on to reciprocally see &amp; join people available right now.</p>
+        <div class="avail-row">
+          <button type="button" class="avail-btn is-on" data-avail="0">Off</button>
+          <button type="button" class="avail-btn" data-avail="30">30 min</button>
+          <button type="button" class="avail-btn" data-avail="60">1 hour</button>
+          <button type="button" class="avail-btn" data-avail="120">2 hours</button>
+        </div>
+      </div>
+
+      <!-- Quiet Mode -->
+      <label class="check-row">
+        <input type="checkbox" id="quiet-mode-toggle">
+        <span><strong>Quiet Mode</strong> — appear to no one while browsing</span>
+      </label>
+
+      <!-- Reciprocal Preference Form -->
+      <form id="prefs-form">
+        <div class="field-grid">
+          <label class="field">
+            Your age
+            <input type="number" id="my-age" min="18" max="99" value="27">
+          </label>
+          <label class="field">
+            Max distance (km)
+            <input type="number" id="max-dist" min="1" max="500" value="20">
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            Preferred min age
+            <input type="number" id="min-age" min="18" max="99" value="23">
+          </label>
+          <label class="field">
+            Preferred max age
+            <input type="number" id="max-age" min="18" max="99" value="34">
+          </label>
+        </div>
+
+        <div class="field">
+          Looking for (mutual overlap required)
+          <div class="chip-group" id="looking-for-chips">
+            <label class="chip-toggle"><input type="checkbox" value="Dating" checked> Dating</label>
+            <label class="chip-toggle"><input type="checkbox" value="Long-term" checked> Long-term</label>
+            <label class="chip-toggle"><input type="checkbox" value="Friends" checked> Friends</label>
+            <label class="chip-toggle"><input type="checkbox" value="Casual"> Casual</label>
+          </div>
+        </div>
+
+        <div class="field">
+          Preferred body types (leave empty for all)
+          <div class="chip-group" id="body-type-chips">
+            <label class="chip-toggle"><input type="checkbox" value="slim"> Slim</label>
+            <label class="chip-toggle"><input type="checkbox" value="athletic"> Athletic</label>
+            <label class="chip-toggle"><input type="checkbox" value="average"> Average</label>
+            <label class="chip-toggle"><input type="checkbox" value="muscular"> Muscular</label>
+            <label class="chip-toggle"><input type="checkbox" value="curvy"> Curvy</label>
+          </div>
+        </div>
+
+        <!-- Expansion A: Semantic Music-Taste Matching -->
+        <div class="section-card">
+          <p class="eyebrow">Expansion A · Semantic Music Taste</p>
+          <p class="muted">Paste favorite tracks/artists (remixes &amp; live cuts handled automatically). Matches deep-cut listening, not just top-40 names.</p>
+          <label class="field">
+            Your tracks (one per line)
+            <textarea id="music-tracks" rows="4"></textarea>
+          </label>
+        </div>
+
+        <!-- Expansion B: Opt-In Identity-Preserving Photo Vibe Matching -->
+        <div class="section-card">
+          <p class="eyebrow">Expansion B · Photo Vibe (Opt-In)</p>
+          <label class="check-row">
+            <input type="checkbox" id="vibe-enabled" checked>
+            <span>Match aesthetic photo vibes (never alters photos, never rates attractiveness)</span>
+          </label>
+          <div class="vibe-dropzone" id="vibe-dropzone">
+            <input type="file" id="vibe-photo-file" accept=".jpg,.jpeg,.png,.webp,.heic" aria-label="Drop photo to extract setting vibe">
+            <strong>Drop a photo to detect setting vibe</strong>
+            <div class="muted">Analyzes lighting &amp; atmosphere only — original untouched</div>
+            <div class="vibe-status" id="vibe-status"></div>
+          </div>
+          <div class="chip-group" id="vibe-chips" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- Expansion C: Consent-Gated Double-Opt-In Pools -->
+        <details class="pool-details">
+          <summary>Consent-Gated Double-Opt-In Pools</summary>
+          <p class="muted" style="margin-top:6px;">Strict two-way isolation: profiles with a pool tag are completely invisible to anyone who hasn’t opted into the same pool.</p>
+          <label class="check-row">
+            <input type="checkbox" id="pool-sober" value="sober-only">
+            <span><strong>Sober-Lifestyle Pool</strong></span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="pool-poly" value="poly-open">
+            <span><strong>ENM / Polyamorous Pool</strong></span>
+          </label>
+        </details>
+
+        <button class="primary-btn" id="save-prefs-btn" type="submit" style="width:100%;margin-top:14px;">Update Reciprocal Filters →</button>
+      </form>
+    </aside>
+
+    <!-- Right Main Panel: Compatibility Grid, Free Likes, Message Requests, Active Chats -->
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn is-active" data-tab="grid">Compatibility Grid <span class="tab-badge" id="count-grid">0</span></button>
+        <button type="button" class="tab-btn" data-tab="likes">Likes You (Free) <span class="tab-badge" id="count-likes">0</span></button>
+        <button type="button" class="tab-btn" data-tab="requests">Message Requests <span class="tab-badge" id="count-requests">0</span></button>
+        <button type="button" class="tab-btn" data-tab="chats">Active Chats <span class="tab-badge" id="count-chats">0</span></button>
+      </div>
+
+      <div id="quiet-banner" class="quiet-banner" hidden>
+        Quiet Mode is ON — you can browse freely, and nobody can see you or message you.
+      </div>
+
+      <!-- Tab 1: Compatibility Grid -->
+      <div id="tab-grid">
+        <div class="audit-bar" id="audit-bar">
+          <span>Loading reciprocal compatibility grid…</span>
+        </div>
+        <div class="compat-grid" id="compat-grid"></div>
+      </div>
+
+      <!-- Tab 2: Likes You (Always Free) -->
+      <div id="tab-likes" hidden>
+        <p class="eyebrow">Zero Paywall — Mutual Eligibility Already Verified</p>
+        <h2>People Who Liked You (Free)</h2>
+        <p class="muted" style="margin-bottom:14px;">Because of reciprocal visibility, anyone who could see and like your profile already passed your filters.</p>
+        <div class="list-stack" id="likes-list"></div>
+      </div>
+
+      <!-- Tab 3: Gated Message Requests -->
+      <div id="tab-requests" hidden>
+        <p class="eyebrow">No Open Inbox — Consent Before Chat</p>
+        <h2>Message Requests</h2>
+        <p class="muted" style="margin-bottom:14px;">Only mutually eligible people can send a single opening request. Accept to move to Active Chats, or decline/block permanently.</p>
+        <div class="list-stack" id="requests-list"></div>
+      </div>
+
+      <!-- Tab 4: Active Chats -->
+      <div id="tab-chats" hidden>
+        <p class="eyebrow">Mutual Conversations</p>
+        <h2>Active Chats</h2>
+        <p class="muted" style="margin-bottom:14px;">Every message checks reciprocal visibility server-side. Blocking removes both sides permanently.</p>
+        <div class="list-stack" id="chats-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Message Request Dialog -->
+  <dialog id="request-dialog" aria-labelledby="request-dialog-title">
+    <form id="request-form">
+      <h2 id="request-dialog-title">Send Message Request</h2>
+      <p class="muted" id="request-target-desc"></p>
+      <label class="field">
+        Your opening message (no spam — goes to their Message Requests)
+        <textarea id="request-message-input" rows="3" maxlength="600" required placeholder="Mention a shared track, vibe, or plan..."></textarea>
+      </label>
+      <p id="request-status" class="muted" role="status"></p>
+      <div class="confirm-actions">
+        <button type="button" class="secondary-btn" id="request-cancel">Cancel</button>
+        <button type="submit" class="primary-btn">Send Request →</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Permanent Block & Report Dialog -->
+  <dialog id="block-dialog" aria-labelledby="block-dialog-title">
+    <form id="block-form">
+      <h2 id="block-dialog-title">Block or Report Permanently</h2>
+      <p class="muted" id="block-target-desc">Blocking removes this person from your grid AND permanently hides your profile from them too.</p>
+      <label class="field">
+        Reason
+        <input id="block-reason-input" maxlength="200" placeholder="Optional reason (e.g. unsolicited harassment, fake profile)">
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="block-report-check">
+        <span>Also file a safety report for moderation review</span>
+      </label>
+      <div class="confirm-actions">
+        <button type="button" class="secondary-btn" id="block-cancel">Cancel</button>
+        <button type="submit" class="danger-btn">Block Permanently</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Standard Portfolio Bug Report Dialog -->
+  <dialog id="bug-dialog" aria-labelledby="bug-title">
+    <form id="bug-form">
+      <h2 id="bug-title">Report a bug</h2>
+      <label>Title<input id="bug-subject" required maxlength="140" placeholder="Short summary"></label>
+      <label>Details<textarea id="bug-description" rows="4" required maxlength="4000" placeholder="Steps to reproduce..."></textarea></label>
+      <p id="bug-status" role="status" aria-live="polite"></p>
+      <div class="confirm-actions">
+        <button type="button" class="secondary-btn" id="bug-cancel">Cancel</button>
+        <button type="submit" class="primary-btn">Send report</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Standard Portfolio Floating AI Support Chat -->
+  <div class="support-widget" id="support-widget">
+    <button class="support-fab" id="support-chat-toggle" type="button" aria-expanded="false" aria-controls="support-chat-panel">Support Chat</button>
+    <section class="support-panel" id="support-chat-panel" hidden aria-label="AI Support Chat">
+      <header class="support-head">
+        <strong>MutualGrid Support</strong>
+        <button type="button" class="secondary-btn" id="support-chat-close" aria-label="Close">✕</button>
+      </header>
+      <div class="support-messages" id="support-messages">
+        <p class="support-msg bot">Hi! Ask me how reciprocal visibility, time-boxed “Available now”, free likes, or semantic music-taste matching work.</p>
+      </div>
+      <form class="support-form" id="support-chat-form">
+        <input id="support-chat-input" maxlength="2000" placeholder="Ask a question..." required>
+        <button type="submit" class="primary-btn">Send</button>
+      </form>
+    </section>
+  </div>
+
+  <script src="/js/dashboard.js" defer></script>
+</body>
+</html>
