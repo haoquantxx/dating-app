@@ -51,7 +51,7 @@
   "faqs": [
     {
       "q": "Can I use the dating app now?",
-      "a": "Not yet. Join the waitlist, and we'll email you when it opens."
+      "a": "Not yet. Join the waitlist."
     },
     {
       "q": "How will the grid be sorted?",
@@ -87,9 +87,9 @@
   ],
   "ctaBandTitle": "Join the dating app waitlist",
   "finePrint": "18+ only.",
-  "postSignup": "You're on the list. We'll email you when the dating app opens.",
-  "alreadyOnList": "You're already on the list.",
-  "alreadyOnListBody": "We already have your account on the waitlist, and we'll email you when the dating app opens.",
+  "postSignup": "You're on the list for the dating app.",
+  "alreadyOnList": "You're already on the list for the dating app.",
+  "alreadyOnListBody": "You're already on the list for the dating app.",
   "authClosed": "Sign-in isn't open yet.",
   "genericSignInError": "Email or password didn't match. Check both and try again, or reset your password.",
   "ageConfirm": "I confirm I am 18 or older."

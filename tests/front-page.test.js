@@ -283,6 +283,8 @@ test('public site files omit held-back copy, prices, downloads, and the old bran
     assert.doesNotMatch(src, /\$[0-9]/, rel);
     assert.doesNotMatch(src, /download/i, rel);
     assert.doesNotMatch(src, /MutualGrid|mutualgrid/, rel);
+    assert.doesNotMatch(src, /email you/i, rel);
+    assert.doesNotMatch(src, /we'll email/i, rel);
   }
 });
 
@@ -405,8 +407,9 @@ test('waitlist confirmed states, signed-out redirects, and account delete honest
 
     const confirmed = await request(port, { path: '/waitlist/confirmed?product=dating-app', cookie });
     assert.equal(confirmed.status, 200);
-    assert.match(confirmed.text, /You’re on the list/);
-    assert.match(confirmed.text, /You’re already on the list/);
+    assert.match(confirmed.text, /You’re on the list for the dating app/);
+    assert.match(confirmed.text, /You’re already on the list for the dating app/);
+    assert.doesNotMatch(confirmed.text, /email you|we'll email/i);
     assert.match(confirmed.text, /data-wl-new/);
     assert.match(confirmed.text, /data-wl-already/);
 
